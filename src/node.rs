@@ -2,8 +2,12 @@
 //!   elect -> (winner) execute -> replicate to quorum -> reply to client -> release.
 //! Losers wait for the replicated plan and re-elect if the winner dies or stalls.
 
+use crate::dir_primary::{DirPrimaryState, DIR_PRIMARY_CLIENT};
 use crate::directory::{status_from_outcome, ApplyOutcome, PresenceDirectory};
 use crate::election::{supersedes, wait_for, Config, ElectionStrategy, Metrics, NO_WINNER};
+use crate::fault_tolerance::{
+    FaultError, FaultToleranceManager, LogEntry, PeerReplicationTransport, VersionVector,
+};
 use crate::leases::{ClaimOutcome, LeaseTable};
 use crate::planner::{self, PlannerParams};
 use crate::snapshot::{DiscoverySource, SnapshotParams, SnapshotSource, SplitMix64};
@@ -11,6 +15,7 @@ use crate::types::{
     DiscoveryFilter, IncidentRequest, LeaseAckStatus, LeaseClaim, LeaseEntry, PresenceRecord,
     PresenceStatus, ResponsePlan,
 };
+use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{HashMap, HashSet},
@@ -167,6 +172,41 @@ pub enum Msg {
         op_id: String,
         from: NodeId,
     },
+    /// Sticky directory/lease primary announcement (epoch lease).
+    DirPrimaryAnnounce {
+        primary: NodeId,
+        epoch: u64,
+        lease_ms: u64,
+        from: NodeId,
+    },
+    // --- FaultToleranceManager wire (unified plan log / VV recovery) ---
+    FtReplicate {
+        entry: LogEntry,
+        from: NodeId,
+    },
+    FtReplicateAck {
+        origin_node: u32,
+        seq: u64,
+        from: NodeId,
+    },
+    FtVvQuery {
+        from: NodeId,
+    },
+    FtVvReply {
+        from: NodeId,
+        vv: VersionVector,
+    },
+    FtSync {
+        from: NodeId,
+        peer_id: NodeId,
+        our_vv: VersionVector,
+        delta: Vec<LogEntry>,
+    },
+    FtSyncReply {
+        from: NodeId,
+        vv: VersionVector,
+        delta: Vec<LogEntry>,
+    },
 }
 
 impl Msg {
@@ -184,7 +224,14 @@ impl Msg {
             | Msg::DirReplicateAck { from, .. }
             | Msg::DirRemove { from, .. }
             | Msg::LeaseReplicate { from, .. }
-            | Msg::LeaseReplicateAck { from, .. } => Some(*from),
+            | Msg::LeaseReplicateAck { from, .. }
+            | Msg::DirPrimaryAnnounce { from, .. }
+            | Msg::FtReplicate { from, .. }
+            | Msg::FtReplicateAck { from, .. }
+            | Msg::FtVvQuery { from }
+            | Msg::FtVvReply { from, .. }
+            | Msg::FtSync { from, .. }
+            | Msg::FtSyncReply { from, .. } => Some(*from),
             Msg::Coordinator { winner, .. } => Some(*winner),
             _ => None,
         }
@@ -294,6 +341,118 @@ pub struct Node {
     pub injected: AtomicU64, // times this node muted itself after winning a failure-injection election
     /// Peer* datagrams wrongly delivered to the cloud (should stay 0 in correct P2P demos).
     pub p2p_leaks: AtomicU64,
+    /// Sticky primary for directory/lease authoritative writes.
+    pub dir_primary: Arc<DirPrimaryState>,
+    /// Formal VV / replicated-log engine (unified with live UDP transport).
+    pub ft: Arc<FaultToleranceManager>,
+    ft_entry_acks: Mutex<HashMap<(u32, u64), HashSet<NodeId>>>,
+    ft_entry_notify: Notify,
+    ft_vv_replies: Mutex<HashMap<NodeId, VersionVector>>,
+    ft_vv_notify: Notify,
+    ft_sync_replies: Mutex<HashMap<NodeId, (VersionVector, Vec<LogEntry>)>>,
+    ft_sync_notify: Notify,
+}
+
+/// UDP adapter so `FaultToleranceManager` uses the live node socket.
+pub struct NodeFtTransport {
+    node: Arc<Node>,
+}
+
+#[async_trait]
+impl PeerReplicationTransport for NodeFtTransport {
+    async fn broadcast_entry(&self, entry: &LogEntry) -> usize {
+        // True single-node cluster: FT requires >=1 peer ACK; treat as satisfied.
+        // (Do not use alive_peers().is_empty() — multi-peer configs with cold peers
+        // must still attempt broadcast so under-replication stays visible.)
+        if self.node.peers.len() <= 1 {
+            return 1;
+        }
+        let key = (entry.origin_node, entry.seq);
+        self.node
+            .ft_entry_acks
+            .lock()
+            .unwrap()
+            .insert(key, HashSet::new());
+        let msg = Msg::FtReplicate {
+            entry: entry.clone(),
+            from: self.node.id,
+        };
+        self.node.broadcast(&msg).await;
+        let deadline = Instant::now() + self.node.cfg.repl_timeout;
+        let need = (self.node.peers.len() / 2).max(1); // peer acks; self commits in FT
+        loop {
+            let got = self
+                .node
+                .ft_entry_acks
+                .lock()
+                .unwrap()
+                .get(&key)
+                .map_or(0, |s| s.len());
+            if got >= need || Instant::now() >= deadline {
+                self.node.ft_entry_acks.lock().unwrap().remove(&key);
+                return got;
+            }
+            let _ = wait_for(&self.node.ft_entry_notify, self.node.cfg.repl_retry, || {
+                self.node
+                    .ft_entry_acks
+                    .lock()
+                    .unwrap()
+                    .get(&key)
+                    .map_or(0, |s| s.len())
+                    >= need
+            })
+            .await;
+        }
+    }
+
+    async fn fetch_peer_versions(&self) -> Result<Vec<(u32, VersionVector)>, FaultError> {
+        self.node.ft_vv_replies.lock().unwrap().clear();
+        self.node
+            .broadcast(&Msg::FtVvQuery { from: self.node.id })
+            .await;
+        sleep(self.node.cfg.t_ok.max(Duration::from_millis(50))).await;
+        let map = self.node.ft_vv_replies.lock().unwrap().clone();
+        Ok(map.into_iter().collect())
+    }
+
+    async fn sync_with_peer(
+        &self,
+        peer_id: u32,
+        our_vv: &VersionVector,
+        delta_for_peer: Vec<LogEntry>,
+    ) -> Result<(VersionVector, Vec<LogEntry>), FaultError> {
+        self.node.ft_sync_replies.lock().unwrap().remove(&peer_id);
+        self.node
+            .send_to(
+                peer_id,
+                &Msg::FtSync {
+                    from: self.node.id,
+                    peer_id,
+                    our_vv: our_vv.clone(),
+                    delta: delta_for_peer,
+                },
+            )
+            .await;
+        let deadline = Instant::now() + self.node.cfg.repl_timeout;
+        loop {
+            if let Some(reply) = self.node.ft_sync_replies.lock().unwrap().remove(&peer_id) {
+                return Ok(reply);
+            }
+            if Instant::now() >= deadline {
+                return Err(FaultError::PeerRpcError(format!(
+                    "FtSync timeout peer={peer_id}"
+                )));
+            }
+            let _ = wait_for(&self.node.ft_sync_notify, self.node.cfg.repl_retry, || {
+                self.node
+                    .ft_sync_replies
+                    .lock()
+                    .unwrap()
+                    .contains_key(&peer_id)
+            })
+            .await;
+        }
+    }
 }
 
 struct QueuedRequest {
@@ -778,6 +937,8 @@ impl Node {
             &SnapshotParams::from_env(),
             Arc::clone(&directory),
         ));
+        let all_ids: Vec<u32> = peers.iter().map(|(i, _)| *i).collect();
+        let ft = FaultToleranceManager::new(id, &all_ids, Duration::from_secs(30));
         Arc::new(Node {
             id,
             peers,
@@ -819,7 +980,29 @@ impl Node {
             under_replicated: AtomicU64::new(0),
             injected: AtomicU64::new(0),
             p2p_leaks: AtomicU64::new(0),
+            dir_primary: Arc::new(DirPrimaryState::from_env()),
+            ft,
+            ft_entry_acks: Mutex::new(HashMap::new()),
+            ft_entry_notify: Notify::new(),
+            ft_vv_replies: Mutex::new(HashMap::new()),
+            ft_vv_notify: Notify::new(),
+            ft_sync_replies: Mutex::new(HashMap::new()),
+            ft_sync_notify: Notify::new(),
         })
+    }
+
+    fn ft_enabled() -> bool {
+        std::env::var("RM_FT_UNIFIED")
+            .ok()
+            .map(|v| v != "0" && v != "false")
+            .unwrap_or(true)
+    }
+
+    fn sticky_primary_enabled() -> bool {
+        std::env::var("RM_DIR_STICKY_PRIMARY")
+            .ok()
+            .map(|v| v != "0" && v != "false")
+            .unwrap_or(true)
     }
 
     pub fn directory(&self) -> &Arc<PresenceDirectory> {
@@ -860,7 +1043,7 @@ impl Node {
     }
 
     /// Rejoin protocol: not ready -> wait for a peer heartbeat -> sync plans -> ready.
-    pub async fn begin_warmup(&self) {
+    pub async fn begin_warmup(self: &Arc<Self>) {
         self.ready.store(false, Relaxed);
         if self.cfg.rejoin_guard && self.peers.len() > 1 {
             let deadline = Instant::now() + self.cfg.warmup;
@@ -874,6 +1057,23 @@ impl Node {
                     "[node {}] warmup: state sync incomplete, serving anyway",
                     self.id
                 );
+            }
+            // FT recover only when Recovering (post-mute). Run in background so classic
+            // rejoin readiness is not blocked on VV catch-up RTT.
+            let _ = self.ft.begin_recovery_if_timer_expired().await;
+            let recovering =
+                !self.ft.accepts_client_work().await && self.ft.accepts_peer_traffic().await;
+            if Self::ft_enabled() && recovering && !self.alive_peers().is_empty() {
+                let n = Arc::clone(self);
+                tokio::spawn(async move {
+                    let transport = NodeFtTransport {
+                        node: Arc::clone(&n),
+                    };
+                    match n.ft.recover_state_from_peers(&transport).await {
+                        Ok(()) => println!("FT_RECOVER,OK,node={}", n.id),
+                        Err(e) => println!("FT_RECOVER,ERR,node={},err={e:?}", n.id),
+                    }
+                });
             }
         }
         self.ready.store(true, Relaxed);
@@ -1174,6 +1374,33 @@ impl Node {
                 }
             }
         });
+        // Sticky directory primary soft-refresh (half lease). Skip single-node / tiny
+        // clusters so unit tests' ImmediateElection is not starved by dir-primary races.
+        if Self::sticky_primary_enabled() && self.peers.len() > 1 {
+            let p = self.clone();
+            tokio::spawn(async move {
+                let half = p.dir_primary.lease / 2;
+                loop {
+                    sleep(half.max(Duration::from_millis(250))).await;
+                    if p.is_muted() || !p.is_ready() {
+                        continue;
+                    }
+                    if p.dir_primary.i_am_primary(p.id) || !p.dir_primary.is_valid() {
+                        p.ensure_dir_primary().await;
+                    }
+                }
+            });
+        }
+        // FaultToleranceManager recovery loop over live UDP transport.
+        if Self::ft_enabled() {
+            let transport: Arc<dyn PeerReplicationTransport> =
+                Arc::new(NodeFtTransport {
+                    node: Arc::clone(self),
+                });
+            self.ft
+                .spawn_recovery_loop(transport, Duration::from_millis(500));
+            println!("FT_UNIFIED,ON,node={}", self.id);
+        }
         self.spawn_failure_injector(); // no-op unless RM_FAIL_INJECT=1
     }
 
@@ -1437,8 +1664,154 @@ impl Node {
                 self.lease_ack_notify.notify_waiters();
             }
             Msg::LeaseClaimAck { .. } => {}
+            Msg::DirPrimaryAnnounce {
+                primary,
+                epoch,
+                lease_ms,
+                ..
+            } => {
+                self.dir_primary
+                    .install(primary, epoch, Duration::from_millis(lease_ms.max(1)));
+                println!(
+                    "DIR_PRIMARY,INSTALL,node={},primary={},epoch={},lease_ms={}",
+                    self.id, primary, epoch, lease_ms
+                );
+            }
+            Msg::FtReplicate { entry, from } => {
+                let origin = entry.origin_node;
+                let seq = entry.seq;
+                // Keep the live plan cache in sync with the FT log (unified path).
+                if let Some(plan) = entry.plan.clone() {
+                    self.store_plan(plan, false, (0, origin));
+                }
+                let _ = self.ft.on_receive_replicated_entry(entry).await;
+                self.send_to(
+                    from,
+                    &Msg::FtReplicateAck {
+                        origin_node: origin,
+                        seq,
+                        from: self.id,
+                    },
+                )
+                .await;
+            }
+            Msg::FtReplicateAck {
+                origin_node,
+                seq,
+                from,
+            } => {
+                if let Some(set) = self
+                    .ft_entry_acks
+                    .lock()
+                    .unwrap()
+                    .get_mut(&(origin_node, seq))
+                {
+                    set.insert(from);
+                }
+                self.ft_entry_notify.notify_waiters();
+            }
+            Msg::FtVvQuery { from } => {
+                let vv = self.ft.get_version_vector().await;
+                self.send_to(from, &Msg::FtVvReply { from: self.id, vv })
+                    .await;
+            }
+            Msg::FtVvReply { from, vv } => {
+                self.ft_vv_replies.lock().unwrap().insert(from, vv);
+                self.ft_vv_notify.notify_waiters();
+            }
+            Msg::FtSync {
+                from,
+                our_vv: peer_vv,
+                delta,
+                ..
+            } => {
+                match self.ft.handle_peer_sync(&peer_vv, delta).await {
+                    Ok((vv, reply_delta)) => {
+                        self.send_to(
+                            from,
+                            &Msg::FtSyncReply {
+                                from: self.id,
+                                vv,
+                                delta: reply_delta,
+                            },
+                        )
+                        .await;
+                    }
+                    Err(e) => {
+                        println!("[node {}] FtSync error from {from}: {e:?}", self.id);
+                    }
+                }
+            }
+            Msg::FtSyncReply { from, vv, delta } => {
+                self.ft_sync_replies
+                    .lock()
+                    .unwrap()
+                    .insert(from, (vv, delta));
+                self.ft_sync_notify.notify_waiters();
+            }
             other => self.strategy.on_message(self, other).await,
         }
+    }
+
+    /// Elect or refresh sticky directory/lease primary when the lease is dead.
+    async fn ensure_dir_primary(self: &Arc<Self>) {
+        if !Self::sticky_primary_enabled() {
+            return;
+        }
+        if self.dir_primary.i_am_primary(self.id) {
+            // Soft renew while still primary.
+            self.dir_primary.install(
+                self.id,
+                self.dir_primary.epoch(),
+                self.dir_primary.lease,
+            );
+            self.broadcast(&Msg::DirPrimaryAnnounce {
+                primary: self.id,
+                epoch: self.dir_primary.epoch(),
+                lease_ms: self.dir_primary.lease.as_millis() as u64,
+                from: self.id,
+            })
+            .await;
+            return;
+        }
+        if self.dir_primary.is_valid() {
+            return;
+        }
+        let epoch = self.dir_primary.next_epoch();
+        let req_id = format!("dir-primary-{epoch}");
+        self.elections.fetch_add(1, Relaxed);
+        let out = self
+            .strategy
+            .elect(self, &req_id, DIR_PRIMARY_CLIENT, 0)
+            .await;
+        if out.winner == self.id {
+            self.dir_primary
+                .install(self.id, epoch, self.dir_primary.lease);
+            self.broadcast(&Msg::DirPrimaryAnnounce {
+                primary: self.id,
+                epoch,
+                lease_ms: self.dir_primary.lease.as_millis() as u64,
+                from: self.id,
+            })
+            .await;
+            println!(
+                "DIR_PRIMARY,ELECTED,node={},epoch={},lease_ms={}",
+                self.id,
+                epoch,
+                self.dir_primary.lease.as_millis()
+            );
+        } else if out.winner != NO_WINNER {
+            // Wait briefly for announce from winner.
+            let deadline = Instant::now() + self.cfg.t_coord;
+            while Instant::now() < deadline && !self.dir_primary.is_valid() {
+                sleep(Duration::from_millis(10)).await;
+            }
+            if !self.dir_primary.is_valid() {
+                self.dir_primary
+                    .install(out.winner, epoch, self.dir_primary.lease);
+            }
+        }
+        self.strategy.forget(&req_id);
     }
 
     // ---------- Phase 2 Discovery / Presence ----------
@@ -1448,6 +1821,59 @@ impl Node {
         }
         let n = self.clone();
         tokio::spawn(async move {
+            n.ensure_dir_primary().await;
+            if Self::sticky_primary_enabled() {
+                if n.dir_primary.i_am_primary(n.id) {
+                    let outcome = n.directory.apply(record.clone());
+                    let status = status_from_outcome(outcome);
+                    let under = if matches!(
+                        outcome,
+                        ApplyOutcome::Applied | ApplyOutcome::Idempotent
+                    ) {
+                        !n.replicate_dir(&record).await
+                    } else {
+                        false
+                    };
+                    println!(
+                        "PRESENCE,REGISTER,{},{},{},{:?},under={},via=sticky_primary",
+                        n.id, record.user_id, record.op_id, status, under
+                    );
+                    n.send_addr(
+                        reply_to,
+                        &Msg::PresenceAck {
+                            user_id: record.user_id.clone(),
+                            op_id: record.op_id.clone(),
+                            status,
+                            under_replicated: under,
+                        },
+                    )
+                    .await;
+                    return;
+                }
+                // Non-primary: wait for DirReplicate from primary, then ack.
+                let deadline = Instant::now() + n.cfg.exec_timeout;
+                while Instant::now() < deadline && !n.is_muted() {
+                    if n.directory
+                        .get(&record.user_id)
+                        .is_some_and(|r| r.op_id == record.op_id || r.version >= record.version)
+                    {
+                        n.send_addr(
+                            reply_to,
+                            &Msg::PresenceAck {
+                                user_id: record.user_id.clone(),
+                                op_id: record.op_id.clone(),
+                                status: PresenceStatus::Ok,
+                                under_replicated: false,
+                            },
+                        )
+                        .await;
+                        return;
+                    }
+                    sleep(Duration::from_millis(20)).await;
+                }
+                return;
+            }
+            // Legacy path: per-mutation election (RM_DIR_STICKY_PRIMARY=0).
             let req_id = format!("dir:{}", record.op_id);
             let mut attempt = 0u32;
             loop {
@@ -1737,6 +2163,73 @@ impl Node {
         }
         let n = self.clone();
         tokio::spawn(async move {
+            n.ensure_dir_primary().await;
+            if Self::sticky_primary_enabled() {
+                if n.dir_primary.i_am_primary(n.id) {
+                    let outcome = n.leases.apply(claim.clone(), Node::now_ms());
+                    let status = LeaseAckStatus::from(outcome);
+                    let entry = n.leases.get(&claim.resource_id);
+                    let under = if matches!(
+                        outcome,
+                        ClaimOutcome::Granted
+                            | ClaimOutcome::Renewed
+                            | ClaimOutcome::Reconciliation
+                    ) {
+                        if let Some(ref e) = entry {
+                            !n.replicate_lease(&claim.resource_id, e, &claim.op_id).await
+                        } else {
+                            false
+                        }
+                    } else {
+                        false
+                    };
+                    println!(
+                        "LEASE,CLAIM,{},{},{},{:?},under={},recon={},via=sticky_primary",
+                        n.id,
+                        claim.resource_id,
+                        claim.claimant,
+                        status,
+                        under,
+                        n.leases.reconciliation_count()
+                    );
+                    n.send_addr(
+                        reply_to,
+                        &Msg::LeaseClaimAck {
+                            resource_id: claim.resource_id.clone(),
+                            op_id: claim.op_id.clone(),
+                            status,
+                            entry,
+                            under_replicated: under,
+                        },
+                    )
+                    .await;
+                    return;
+                }
+                let deadline = Instant::now() + n.cfg.exec_timeout;
+                while Instant::now() < deadline {
+                    if n.leases.get(&claim.resource_id).is_some() {
+                        break;
+                    }
+                    sleep(Duration::from_millis(20)).await;
+                }
+                let entry = n.leases.get(&claim.resource_id);
+                let status = match &entry {
+                    Some(LeaseEntry::Reconciliation { .. }) => LeaseAckStatus::Reconciliation,
+                    _ => LeaseAckStatus::Granted,
+                };
+                n.send_addr(
+                    reply_to,
+                    &Msg::LeaseClaimAck {
+                        resource_id: claim.resource_id.clone(),
+                        op_id: claim.op_id.clone(),
+                        status,
+                        entry,
+                        under_replicated: false,
+                    },
+                )
+                .await;
+                return;
+            }
             let req_id = format!("lease:{}", claim.op_id);
             n.elections.fetch_add(1, Relaxed);
             let out = n.strategy.elect(&n, &req_id, &claim.claimant, 0).await;
@@ -1871,6 +2364,11 @@ impl Node {
     pub fn mute_for(self: &Arc<Self>, secs: u64) {
         self.ready.store(false, Relaxed); // not eligible until it has resynced
         self.muted.store(true, Relaxed);
+        self.dir_primary.clear();
+        let ft = Arc::clone(&self.ft);
+        tokio::spawn(async move {
+            ft.on_elected_to_fail(secs).await;
+        });
         println!("[node {}] MUTED for {secs}s", self.id);
         let e = self.clone();
         tokio::spawn(async move {
@@ -1878,6 +2376,7 @@ impl Node {
             e.strategy.reset(); // election state is volatile
             e.last_seen.lock().unwrap().clear(); // re-learn liveness from fresh heartbeats
             e.muted.store(false, Relaxed);
+            let _ = e.ft.begin_recovery_if_timer_expired().await;
             e.begin_warmup().await;
             println!("[node {}] REJOINED (synced, ready)", e.id);
         });
@@ -1998,7 +2497,7 @@ impl Node {
                     break; // crashed mid-execution: result is lost, others will re-elect
                 }
                 let replication_started = Instant::now();
-                let replicated = self.replicate(&plan, out.attempt).await; // mandatory
+                let replicated = self.replicate_plan_unified(&plan, out.attempt).await;
                 let replication_elapsed = replication_started.elapsed();
                 self.store_plan(plan.clone(), !replicated, (out.attempt, self.id));
                 if !replicated {
@@ -2082,6 +2581,38 @@ impl Node {
         for (to, _) in waiters {
             self.send_busy(to, request_id).await;
         }
+    }
+
+    /// Prefer FaultToleranceManager VV log when `RM_FT_UNIFIED` is on (default).
+    async fn replicate_plan_unified(self: &Arc<Self>, plan: &ResponsePlan, attempt: u32) -> bool {
+        if Self::ft_enabled() {
+            let transport = NodeFtTransport {
+                node: Arc::clone(self),
+            };
+            // Idempotency acquire (best-effort); ignore InProgress/Cached races with local `started`.
+            let _ = self.ft.begin_request(&plan.request_id).await;
+            match self
+                .ft
+                .record_and_replicate(plan.request_id.clone(), plan.clone(), &transport)
+                .await
+            {
+                Ok(_) => {
+                    println!(
+                        "FT_REPLICATE,OK,node={},request_id={},attempt={}",
+                        self.id, plan.request_id, attempt
+                    );
+                    return true;
+                }
+                Err(e) => {
+                    println!(
+                        "FT_REPLICATE,FALLBACK,node={},request_id={},err={e:?}",
+                        self.id, plan.request_id
+                    );
+                    // Fall through to classic majority replicate.
+                }
+            }
+        }
+        self.replicate(plan, attempt).await
     }
 
     /// Send the plan to the live peers and wait until a MAJORITY of the cluster (incl. us)

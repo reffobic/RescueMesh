@@ -1,4 +1,5 @@
 mod client;
+mod dir_primary;
 mod directory;
 mod election;
 mod fault_tolerance;
