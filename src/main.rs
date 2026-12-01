@@ -1,7 +1,11 @@
 mod client;
+mod directory;
 mod election;
 mod fault_tolerance;
+mod leases;
 mod node;
+mod offline;
+mod p2p;
 mod planner;
 mod snapshot;
 mod types;
@@ -47,7 +51,26 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 report.per_node_requests
             );
         }
-        _ => return Err("usage: rescue_mesh [node|client]".into()),
+        "discover" => {
+            client::run_discovery_demo().await?;
+        }
+        "p2p" => {
+            client::run_p2p_demo().await?;
+        }
+        "conflict" => {
+            client::run_conflict_demo().await?;
+        }
+        "offline" => {
+            client::run_offline_demo().await?;
+        }
+        "e2e" => {
+            client::run_e2e_demo().await?;
+        }
+        _ => {
+            return Err(
+                "usage: rescue_mesh [node|client|discover|p2p|conflict|offline|e2e]".into(),
+            )
+        }
     }
     Ok(())
 }

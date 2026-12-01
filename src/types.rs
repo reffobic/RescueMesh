@@ -88,3 +88,78 @@ pub struct Resource {
     /// 0.0 .. 1.0
     pub availability: f64,
 }
+
+// ---------------------------------------------------------------------------
+// Phase 2 — Discovery / Presence
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PresenceRole {
+    CampusClient,
+    VolunteerResponder,
+    ResourceProvider,
+}
+
+/// Soft-state directory entry. Authoritative mutations bump `version`; renewals only
+/// extend `lease_until_ms` at the same version.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PresenceRecord {
+    pub user_id: String,
+    pub role: PresenceRole,
+    pub zone: ZoneId,
+    pub capabilities: Vec<Capability>,
+    pub resources: Vec<Resource>,
+    /// Reachable UDP endpoint for direct P2P after discovery.
+    pub endpoint: String,
+    pub lease_until_ms: u64,
+    pub version: u64,
+    /// Idempotency key for the mutation that produced this version.
+    pub op_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DiscoveryFilter {
+    All,
+    Zone(ZoneId),
+    Capability(Capability),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PresenceStatus {
+    Ok,
+    RejectedStale,
+    Conflict,
+}
+
+// ---------------------------------------------------------------------------
+// Phase 2 — Leases / claims (authoritative on cloud)
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LeaseClaim {
+    pub resource_id: String,
+    pub claimant: String,
+    pub expires_ms: u64,
+    pub version: u64,
+    pub op_id: String,
+    /// True when created while disconnected; must be confirmed by cloud.
+    pub speculative: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LeaseAckStatus {
+    Granted,
+    Renewed,
+    Reconciliation,
+    RejectedStale,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum LeaseEntry {
+    Held(LeaseClaim),
+    /// Visible conflict: two concurrent claims; do not silently merge.
+    Reconciliation {
+        first: LeaseClaim,
+        second: LeaseClaim,
+    },
+}

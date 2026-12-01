@@ -120,6 +120,59 @@ impl SnapshotSource for SyntheticSource {
     }
 }
 
+/// Phase 2: live presence directory over a fixed campus zone graph.
+/// Online presence maps to responders/resources; if the directory is empty, the
+/// synthetic seed responders/resources keep planner bring-up working.
+pub struct DiscoverySource {
+    base: Arc<Snapshot>,
+    directory: Arc<crate::directory::PresenceDirectory>,
+    now_ms: Arc<dyn Fn() -> u64 + Send + Sync>,
+}
+
+impl DiscoverySource {
+    pub fn new(
+        params: &SnapshotParams,
+        directory: Arc<crate::directory::PresenceDirectory>,
+    ) -> Self {
+        let base = Arc::new(generate(params));
+        Self {
+            base,
+            directory,
+            now_ms: Arc::new(|| {
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_millis() as u64
+            }),
+        }
+    }
+}
+
+impl SnapshotSource for DiscoverySource {
+    fn current(&self) -> Arc<Snapshot> {
+        let now = (self.now_ms)();
+        let responders = self.directory.to_responders(now);
+        let resources = self.directory.to_resources(now);
+        if responders.is_empty() && resources.is_empty() {
+            return self.base.clone();
+        }
+        Arc::new(Snapshot {
+            zones: self.base.zones.clone(),
+            responders: if responders.is_empty() {
+                self.base.responders.clone()
+            } else {
+                responders
+            },
+            resources: if resources.is_empty() {
+                self.base.resources.clone()
+            } else {
+                resources
+            },
+            backlog: self.base.backlog.clone(),
+        })
+    }
+}
+
 /// Size knobs. Planning cost grows with `responders` and `backlog`, which is how the load
 /// experiments make a request more or less expensive.
 #[derive(Debug, Clone)]
