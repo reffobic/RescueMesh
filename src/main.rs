@@ -1,4 +1,5 @@
 mod client;
+mod dissemination;
 mod election;
 mod fault_tolerance;
 mod node;
@@ -47,7 +48,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 report.per_node_requests
             );
         }
-        _ => return Err("usage: rescue_mesh [node|client]".into()),
+        "p2p-demo" => {
+            let scenario = std::env::args().nth(2).unwrap_or_else(|| "all".into());
+            dissemination::demo::run_demo(&scenario).await?;
+        }
+        _ => return Err("usage: rescue_mesh [node|client|p2p-demo [all|A..G]]".into()),
     }
     Ok(())
 }
