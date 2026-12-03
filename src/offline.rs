@@ -6,9 +6,14 @@
 //!   `SpeculativeClaim` and must be submitted to the cloud on reconnect.
 //! - Retention: max `cap` entries and max `max_age_ms` age; older entries are dropped
 //!   as obsolete on enqueue/drain.
+//! - Obsolete rule: a newer item for the same incident (summary) or resource (claim)
+//!   replaces the older one, so only the latest is replayed.
+//! - Every item gets a per-queue sequence number `seq`; drain returns items in `seq` order
+//!   and the receiver can dedup on it together with the item's own id.
 
 use crate::types::LeaseClaim;
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -19,10 +24,12 @@ pub enum OfflineOp {
         text: String,
         zone: u32,
         queued_ms: u64,
+        seq: u64,
     },
     SpeculativeClaim {
         claim: LeaseClaim,
         queued_ms: u64,
+        seq: u64,
     },
 }
 
@@ -31,6 +38,8 @@ pub struct OfflineQueue {
     inner: Mutex<VecDeque<OfflineOp>>,
     cap: usize,
     max_age_ms: u64,
+    next_seq: AtomicU64,
+    superseded: AtomicU64,
 }
 
 impl OfflineQueue {
@@ -39,6 +48,8 @@ impl OfflineQueue {
             inner: Mutex::new(VecDeque::new()),
             cap: cap.max(1),
             max_age_ms: max_age_ms.max(1),
+            next_seq: AtomicU64::new(1),
+            superseded: AtomicU64::new(0),
         }
     }
 
@@ -68,6 +79,18 @@ impl OfflineQueue {
         }
     }
 
+    /// What the item is about; a newer item with the same key makes the older one obsolete.
+    fn key(op: &OfflineOp) -> String {
+        match op {
+            OfflineOp::Summary { incident_id, .. } => format!("inc:{incident_id}"),
+            OfflineOp::SpeculativeClaim { claim, .. } => format!("res:{}", claim.resource_id),
+        }
+    }
+
+    pub fn superseded_count(&self) -> u64 {
+        self.superseded.load(Relaxed)
+    }
+
     fn purge_locked(&self, q: &mut VecDeque<OfflineOp>, now: u64) -> usize {
         let before = q.len();
         q.retain(|op| now.saturating_sub(Self::queued_ms(op)) <= self.max_age_ms);
@@ -78,6 +101,10 @@ impl OfflineQueue {
         let now = Self::now_ms();
         let mut q = self.inner.lock().unwrap();
         let dropped_age = self.purge_locked(&mut q, now);
+        let key = Self::key(&op);
+        let before = q.len();
+        q.retain(|old| Self::key(old) != key);
+        self.superseded.fetch_add((before - q.len()) as u64, Relaxed);
         if q.len() >= self.cap {
             q.pop_front();
         }
@@ -102,6 +129,7 @@ impl OfflineQueue {
             text: text.into(),
             zone,
             queued_ms: Self::now_ms(),
+            seq: self.next_seq.fetch_add(1, Relaxed),
         });
     }
 
@@ -110,6 +138,7 @@ impl OfflineQueue {
         let _ = self.enqueue(OfflineOp::SpeculativeClaim {
             claim,
             queued_ms: Self::now_ms(),
+            seq: self.next_seq.fetch_add(1, Relaxed),
         });
     }
 }
@@ -146,5 +175,41 @@ mod tests {
             &d[0],
             OfflineOp::SpeculativeClaim { claim, .. } if claim.speculative
         ));
+    }
+
+    #[test]
+    fn newer_item_for_same_incident_supersedes_older() {
+        let q = OfflineQueue::new(8, 60_000);
+        q.push_summary("i1", "first", 0);
+        q.push_summary("i2", "other", 0);
+        q.push_summary("i1", "second", 0);
+        assert_eq!(q.superseded_count(), 1);
+        let d = q.drain_ready();
+        assert_eq!(d.len(), 2);
+        assert!(matches!(&d[1], OfflineOp::Summary { text, .. } if text == "second"));
+    }
+
+    #[test]
+    fn drain_returns_items_in_seq_order() {
+        let q = OfflineQueue::new(8, 60_000);
+        q.push_summary("a", "x", 0);
+        q.push_summary("b", "y", 0);
+        q.push_summary("c", "z", 0);
+        let seqs: Vec<u64> = q
+            .drain_ready()
+            .iter()
+            .map(|o| match o {
+                OfflineOp::Summary { seq, .. } | OfflineOp::SpeculativeClaim { seq, .. } => *seq,
+            })
+            .collect();
+        assert!(seqs.windows(2).all(|w| w[0] < w[1]));
+    }
+
+    #[test]
+    fn old_items_are_dropped_as_obsolete() {
+        let q = OfflineQueue::new(8, 1);
+        q.push_summary("i1", "x", 0);
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        assert!(q.drain_ready().is_empty());
     }
 }

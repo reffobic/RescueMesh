@@ -446,7 +446,8 @@ fn now_ms() -> u64 {
 
 /// Bind a long-lived client UDP socket (required so presence can advertise a P2P endpoint).
 pub async fn bind_client_socket() -> Result<UdpSocket, String> {
-    UdpSocket::bind(SocketAddr::from((Ipv4Addr::UNSPECIFIED, 0)))
+    let host = env::var("RM_CLIENT_BIND").unwrap_or_else(|_| "0.0.0.0".into());
+    UdpSocket::bind(format!("{host}:0"))
         .await
         .map_err(|e| format!("bind client socket: {e}"))
 }
@@ -963,6 +964,8 @@ pub async fn run_offline_demo() -> Result<(), String> {
     // Simulate disconnect: only local queue, no cloud/P2P sends yet.
     let q = OfflineQueue::from_env();
     q.push_summary("inc-offline-1", "queued while disconnected", 1);
+    // Same incident again while still offline: the newer text makes the older one obsolete.
+    q.push_summary("inc-offline-1", "updated while still disconnected", 1);
     q.push_speculative_claim(LeaseClaim {
         resource_id: "pump-9".into(),
         claimant: "alice".into(),
@@ -1005,25 +1008,34 @@ pub async fn run_offline_demo() -> Result<(), String> {
         })
     };
 
-    let t0 = Instant::now();
-    for op in q.drain_ready() {
-        match op {
-            OfflineOp::Summary {
-                incident_id, text, zone, ..
-            } => {
-                let msg = PeerMessage::new_summary("alice", zone, &incident_id, &text, DEFAULT_TTL_HOPS);
-                send_peer(&sock, bob_addr, &msg).await?;
-                println!("OFFLINE_DEMO,REPLAY_SUMMARY,{incident_id}");
-            }
-            OfflineOp::SpeculativeClaim { claim, .. } => {
-                let (status, _) = claim_lease(&sock, &nodes, &claim, timeout).await?;
-                println!(
-                    "OFFLINE_DEMO,REPLAY_CLAIM,{},{:?},speculative={}",
-                    claim.resource_id, status, claim.speculative
-                );
-            }
+let t0 = Instant::now();
+let mut replayed = 0usize;
+for op in q.drain_ready() {
+    match op {
+        OfflineOp::Summary {
+            incident_id, text, zone, seq, ..
+        } => {
+            let msg = PeerMessage::new_summary("alice", zone, &incident_id, &text, DEFAULT_TTL_HOPS);
+            send_peer(&sock, bob_addr, &msg).await?;
+            println!(
+                "OFFLINE_DEMO,REPLAY_SUMMARY,seq={seq},{incident_id},t_ms={:.1}",
+                t0.elapsed().as_secs_f64() * 1000.0
+            );
+        }
+        OfflineOp::SpeculativeClaim { claim, seq, .. } => {
+            let (status, _) = claim_lease(&sock, &nodes, &claim, timeout).await?;
+            println!(
+                "OFFLINE_DEMO,REPLAY_CLAIM,seq={seq},{},{:?},speculative={},t_ms={:.1}",
+                claim.resource_id,
+                status,
+                claim.speculative,
+                t0.elapsed().as_secs_f64() * 1000.0
+            );
         }
     }
+    replayed += 1;
+}
+println!("OFFLINE_DEMO,REPLAYED={replayed},SUPERSEDED={}", q.superseded_count());
     let reconcile_ms = t0.elapsed().as_secs_f64() * 1000.0;
     println!("OFFLINE_DEMO,RECONCILE_MS={:.3}", reconcile_ms);
     let _ = bob_rx.await;
