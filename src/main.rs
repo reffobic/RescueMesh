@@ -52,6 +52,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 report.max_concurrent_requests,
                 report.per_node_requests
             );
+            let rel = std::sync::atomic::Ordering::Relaxed;
+            let retried = client::RETRIED.load(rel);
+            let retried_ok = client::RETRIED_OK.load(rel);
+            println!(
+                "CLIENT_RETRY,submitted={},retried={},retried_ok={},resend_rounds={},retry_rate={:.4},retry_success_rate={:.4}",
+                report.submitted,
+                retried,
+                retried_ok,
+                client::RESEND_ROUNDS.load(rel),
+                retried as f64 / report.submitted.max(1) as f64,
+                retried_ok as f64 / retried.max(1) as f64
+            );
         }
         "p2p-demo" => {
             let scenario = std::env::args().nth(2).unwrap_or_else(|| "all".into());

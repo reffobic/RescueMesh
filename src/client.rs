@@ -273,6 +273,10 @@ fn make_request(request_id: String, reporter_id: String, sequence: u32) -> Incid
     }
 }
 
+pub static RETRIED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+pub static RETRIED_OK: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+pub static RESEND_ROUNDS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
 async fn submit_request(
     config: &ClientConfig,
     req: IncidentRequest,
@@ -332,6 +336,10 @@ async fn submit_request(
             Err(_) => {
                 if Instant::now() < deadline && resends < MAX_RESENDS {
                     resends += 1;
+                    RESEND_ROUNDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    if resends == 1 {
+                        RETRIED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    }
                     busy_nodes = 0;
                     for (address, bytes) in &packets {
                         let _ = socket.send_to(bytes, address).await;
@@ -358,6 +366,9 @@ async fn submit_request(
                     .send_to(&ack, source)
                     .await
                     .map_err(|error| format!("send acknowledgment: {error}"))?;
+                if resends > 0 {
+                    RETRIED_OK.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                }
                 return Ok(plan);
             }
             Msg::Busy { request_id, .. } if request_id == req.request_id => {

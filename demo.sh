@@ -24,5 +24,6 @@ else
   $BIN $MODE
 fi
 
+sleep "${RM_SETTLE_S:-0}"
 taskkill.exe -F -IM rescue_mesh.exe > /dev/null 2>&1
 pkill -f "rescue_mesh node" 2>/dev/null

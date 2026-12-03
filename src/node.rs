@@ -1229,6 +1229,15 @@ impl Node {
 
     // ---------- background loops ----------
     pub fn spawn_loops(self: &Arc<Self>) {
+        if let Some(s) = std::env::var("RM_DIGEST_S").ok().and_then(|v| v.parse::<u64>().ok()) {
+            let n = self.clone();
+            tokio::spawn(async move {
+                loop {
+                    sleep(Duration::from_secs(s)).await;
+                    n.print_digest();
+                }
+            });
+        }
         self.metrics.spawn_sampler(
             self.cfg.sample_every,
             self.cfg.disk_cap_bps,
@@ -2374,6 +2383,21 @@ impl Node {
     }
 
     // ---------- fault injection ----------
+    /// Count and hash of the committed plans (sorted by request id), so replicas can be compared.
+    fn print_digest(&self) {
+        use std::hash::{Hash, Hasher};
+        let plans = self.plans.lock().unwrap();
+        let mut ids: Vec<&String> = plans.keys().collect();
+        ids.sort();
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        for id in &ids {
+            id.hash(&mut h);
+            format!("{:?}", plans[*id].0).hash(&mut h);
+        }
+        let ts = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis();
+        println!("DIGEST,{ts},{},{},{:016x},muted={}", self.id, ids.len(), h.finish(), self.is_muted());
+    }
+
     /// One timestamped line per step of a request, so one request can be followed across nodes.
     fn trace(&self, request_id: &str, event: &str) {
         let ts = SystemTime::now()
