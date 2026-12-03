@@ -1,6 +1,7 @@
 mod client;
 mod dir_primary;
 mod directory;
+mod dissemination;
 mod election;
 mod fault_tolerance;
 mod leases;
@@ -52,6 +53,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 report.per_node_requests
             );
         }
+        "p2p-demo" => {
+            let scenario = std::env::args().nth(2).unwrap_or_else(|| "all".into());
+            dissemination::demo::run_demo(&scenario).await?;
+        }
         "discover" => {
             client::run_discovery_demo().await?;
         }
@@ -69,7 +74,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         _ => {
             return Err(
-                "usage: rescue_mesh [node|client|discover|p2p|conflict|offline|e2e]".into(),
+                "usage: rescue_mesh [node|client|discover|p2p|conflict|offline|e2e|p2p-demo [all|A..G]]"
+                    .into(),
             )
         }
     }
