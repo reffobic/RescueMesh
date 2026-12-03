@@ -1,8 +1,13 @@
 mod client;
+mod dir_primary;
+mod directory;
 mod dissemination;
 mod election;
 mod fault_tolerance;
+mod leases;
 mod node;
+mod offline;
+mod p2p;
 mod planner;
 mod snapshot;
 mod types;
@@ -52,7 +57,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             let scenario = std::env::args().nth(2).unwrap_or_else(|| "all".into());
             dissemination::demo::run_demo(&scenario).await?;
         }
-        _ => return Err("usage: rescue_mesh [node|client|p2p-demo [all|A..G]]".into()),
+        "discover" => {
+            client::run_discovery_demo().await?;
+        }
+        "p2p" => {
+            client::run_p2p_demo().await?;
+        }
+        "conflict" => {
+            client::run_conflict_demo().await?;
+        }
+        "offline" => {
+            client::run_offline_demo().await?;
+        }
+        "e2e" => {
+            client::run_e2e_demo().await?;
+        }
+        _ => {
+            return Err(
+                "usage: rescue_mesh [node|client|discover|p2p|conflict|offline|e2e|p2p-demo [all|A..G]]"
+                    .into(),
+            )
+        }
     }
     Ok(())
 }
