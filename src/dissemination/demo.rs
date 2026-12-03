@@ -26,12 +26,12 @@ fn demo_config(verbose: bool) -> DisseminationConfig {
     cfg
 }
 
-async fn make_demo_peer(
+async fn make_demo_peer<Q: OfflineDeliveryHook + 'static>(
     id: &str,
     zones: Vec<u32>,
     caps: Vec<Capability>,
     dir: &Arc<MockPeerDirectory>,
-    off: &Arc<MockOfflineQueue>,
+    off: &Arc<Q>,
     cons: &Arc<MockConsistencyHook>,
     cfg: DisseminationConfig,
 ) -> Arc<P2pNode> {
@@ -298,7 +298,7 @@ async fn scenario_d() {
 async fn scenario_e() {
     println!("\n=== Scenario E: Offline Peer, Pending Delivery, Expiration & Reconnection ===");
     let dir = Arc::new(MockPeerDirectory::new());
-    let off = Arc::new(MockOfflineQueue::new(32, 256, 300));
+    let off = Arc::new(crate::offline::PeerPendingQueue::new(32, 300_000));
     let cons = Arc::new(MockConsistencyHook::new());
     let cfg = demo_config(true);
 
@@ -350,7 +350,7 @@ async fn scenario_e() {
     println!(
         "Result: delivered_on_reconnect={}, expired_dropped={}, valid_present={}, dup_recheck={dup_check:?}",
         delivered,
-        off.stats().expired_discarded,
+        off.counters().2,
         b.entity_state("INC-OFFLINE-VALID").is_some()
     );
     a.stop();

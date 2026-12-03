@@ -11,7 +11,11 @@
 //! - Every item gets a per-queue sequence number `seq`; drain returns items in `seq` order
 //!   and the receiver can dedup on it together with the item's own id.
 
+use crate::dissemination::interfaces::OfflineDeliveryHook;
+use crate::dissemination::types::{P2pEnvelope, PeerId};
 use crate::types::LeaseClaim;
+use async_trait::async_trait;
+use std::collections::HashMap;
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::Mutex;
@@ -143,6 +147,91 @@ impl OfflineQueue {
     }
 }
 
+/// Updates held for a peer that is currently unreachable (peer-side pending store).
+/// Same policy as the client queue: per-peer cap (oldest dropped), retention limit,
+/// and a newer version of the same entity replaces the older pending one.
+/// Plugs into dissemination through `OfflineDeliveryHook`.
+#[derive(Debug)]
+pub struct PeerPendingQueue {
+    per_peer_cap: usize,
+    retention_ms: u64,
+    queues: Mutex<HashMap<PeerId, VecDeque<P2pEnvelope>>>,
+    superseded: AtomicU64,
+    dropped_full: AtomicU64,
+    expired: AtomicU64,
+}
+
+impl PeerPendingQueue {
+    pub fn new(per_peer_cap: usize, retention_ms: u64) -> Self {
+        Self {
+            per_peer_cap: per_peer_cap.max(1),
+            retention_ms: retention_ms.max(1),
+            queues: Mutex::new(HashMap::new()),
+            superseded: AtomicU64::new(0),
+            dropped_full: AtomicU64::new(0),
+            expired: AtomicU64::new(0),
+        }
+    }
+
+    pub fn from_env() -> Self {
+        let cap = std::env::var("RM_PENDING_CAP")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(64);
+        let retention_ms = std::env::var("RM_PENDING_RETENTION_MS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(60_000);
+        Self::new(cap, retention_ms)
+    }
+
+    /// (superseded, dropped_full, expired)
+    pub fn counters(&self) -> (u64, u64, u64) {
+        (
+            self.superseded.load(Relaxed),
+            self.dropped_full.load(Relaxed),
+            self.expired.load(Relaxed),
+        )
+    }
+}
+
+#[async_trait]
+impl OfflineDeliveryHook for PeerPendingQueue {
+    async fn enqueue_pending(&self, target_peer: &PeerId, envelope: P2pEnvelope) {
+        let mut all = self.queues.lock().unwrap();
+        let q = all.entry(target_peer.clone()).or_default();
+        if q.iter().any(|e| e.message_id == envelope.message_id) {
+            return; // already pending (retransmission)
+        }
+        let before = q.len();
+        q.retain(|e| !(e.entity_id == envelope.entity_id && e.version <= envelope.version));
+        self.superseded.fetch_add((before - q.len()) as u64, Relaxed);
+        if q.len() >= self.per_peer_cap {
+            q.pop_front();
+            self.dropped_full.fetch_add(1, Relaxed);
+        }
+        q.push_back(envelope);
+    }
+
+    async fn drain_pending_for(&self, target_peer: &PeerId, now_ms: u64) -> Vec<P2pEnvelope> {
+        let Some(q) = self.queues.lock().unwrap().remove(target_peer) else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        for env in q {
+            let deadline = env
+                .expires_at_ms()
+                .min(env.created_at_ms.saturating_add(self.retention_ms));
+            if now_ms > deadline {
+                self.expired.fetch_add(1, Relaxed);
+            } else {
+                out.push(env);
+            }
+        }
+        out
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -211,5 +300,55 @@ mod tests {
         q.push_summary("i1", "x", 0);
         std::thread::sleep(std::time::Duration::from_millis(10));
         assert!(q.drain_ready().is_empty());
+    }
+
+    fn env(id: &str, entity: &str, version: u64, age_ms: u64) -> P2pEnvelope {
+        use crate::dissemination::types::{now_epoch_ms, P2pPayload};
+        P2pEnvelope {
+            message_id: id.into(),
+            origin_peer: "A".into(),
+            forwarded_by: "A".into(),
+            zone: 1,
+            entity_id: entity.into(),
+            version,
+            created_at_ms: now_epoch_ms().saturating_sub(age_ms),
+            ttl_secs: 300,
+            hop_limit: 0,
+            max_hops: 1,
+            visited_peers: vec!["A".into()],
+            payload: P2pPayload::IncidentStatusUpdate {
+                status: crate::types::IncidentStatus::Open,
+                severity: None,
+                note: id.into(),
+            },
+        }
+    }
+
+    #[tokio::test]
+    async fn pending_newer_version_supersedes_older_and_cap_drops_oldest() {
+        use crate::dissemination::types::now_epoch_ms;
+        let q = PeerPendingQueue::new(2, 60_000);
+        let c: PeerId = "C".into();
+        q.enqueue_pending(&c, env("m1", "inc1", 1, 0)).await;
+        q.enqueue_pending(&c, env("m2", "inc1", 2, 0)).await; // replaces m1
+        q.enqueue_pending(&c, env("m3", "inc2", 1, 0)).await;
+        q.enqueue_pending(&c, env("m4", "inc3", 1, 0)).await; // cap 2: drops m2
+        let (sup, full, _) = q.counters();
+        assert_eq!((sup, full), (1, 1));
+        let got = q.drain_pending_for(&c, now_epoch_ms()).await;
+        let ids: Vec<_> = got.iter().map(|e| e.message_id.as_str()).collect();
+        assert_eq!(ids, vec!["m3", "m4"]);
+    }
+
+    #[tokio::test]
+    async fn pending_expired_items_are_discarded_on_drain() {
+        use crate::dissemination::types::now_epoch_ms;
+        let q = PeerPendingQueue::new(8, 1_000);
+        let c: PeerId = "C".into();
+        q.enqueue_pending(&c, env("old", "inc1", 1, 5_000)).await;
+        q.enqueue_pending(&c, env("new", "inc2", 1, 0)).await;
+        let got = q.drain_pending_for(&c, now_epoch_ms()).await;
+        assert_eq!(got.len(), 1);
+        assert_eq!(q.counters().2, 1);
     }
 }
