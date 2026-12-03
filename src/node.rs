@@ -1424,6 +1424,7 @@ impl Node {
                 // has completed its replication phase and released its active entry.
                 let known = self.plans.lock().unwrap().get(&req.request_id).cloned();
                 if let Some((plan, under_replicated)) = known {
+                    self.trace(&req.request_id, "cached_reply");
                     self.send_reply(reply_to, &plan, under_replicated, &req.reporter_id)
                         .await;
                     return;
@@ -2373,6 +2374,15 @@ impl Node {
     }
 
     // ---------- fault injection ----------
+    /// One timestamped line per step of a request, so one request can be followed across nodes.
+    fn trace(&self, request_id: &str, event: &str) {
+        let ts = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_millis();
+        println!("TRACE,{ts},{},{request_id},{event}", self.id);
+    }
+
     pub fn mute_for(self: &Arc<Self>, secs: u64) {
         self.ready.store(false, Relaxed); // not eligible until it has resynced
         self.muted.store(true, Relaxed);
@@ -2382,6 +2392,7 @@ impl Node {
             ft.on_elected_to_fail(secs).await;
         });
         println!("[node {}] MUTED for {secs}s", self.id);
+        self.trace("-", &format!("MUTED,{secs}"));
         let e = self.clone();
         tokio::spawn(async move {
             sleep(Duration::from_secs(secs)).await;
@@ -2391,6 +2402,7 @@ impl Node {
             let _ = e.ft.begin_recovery_if_timer_expired().await;
             e.begin_warmup().await;
             println!("[node {}] REJOINED (synced, ready)", e.id);
+            e.trace("-", "REJOINED");
         });
     }
 
@@ -2452,6 +2464,7 @@ impl Node {
         let QueuedRequest { req, queued_at } = queued;
         let id = req.request_id.clone();
         let queue_wait = queued_at.elapsed();
+        self.trace(&id, "dequeued");
         let active = self.active_requests.fetch_add(1, Relaxed) + 1;
         self.max_active_requests.fetch_max(active, Relaxed);
         let _active_guard = ActiveRequestGuard(&self.active_requests);
@@ -2466,6 +2479,7 @@ impl Node {
                 .elect(&self, &id, &req.reporter_id, attempt)
                 .await;
             self.elections.fetch_add(1, Relaxed);
+            self.trace(&id, &format!("elected,winner={},attempt={}", out.winner, out.attempt));
 
             if out.winner == self.id {
                 // CSV line for the experiment scripts.
@@ -2504,9 +2518,11 @@ impl Node {
                 if self.is_muted() {
                     break; // crashed mid-execution: result is lost, others will re-elect
                 }
+                self.trace(&id, "executed");
                 let replication_started = Instant::now();
                 let replicated = self.replicate_plan_unified(&plan, out.attempt).await;
                 let replication_elapsed = replication_started.elapsed();
+                self.trace(&id, &format!("replicated,ok={replicated}"));
                 self.store_plan(plan.clone(), !replicated, (out.attempt, self.id));
                 if !replicated {
                     self.under_replicated.fetch_add(1, Relaxed);
