@@ -974,6 +974,15 @@ pub async fn run_offline_demo() -> Result<(), String> {
         op_id: format!("spec-alice-{base}"),
         speculative: true,
     });
+    // A second offline claim, on a resource that bob will claim online meanwhile.
+    q.push_speculative_claim(LeaseClaim {
+        resource_id: "valve-3".into(),
+        claimant: "alice".into(),
+        expires_ms: now_ms() + 60_000,
+        version: 1,
+        op_id: format!("spec-alice-valve-{base}"),
+        speculative: true,
+    });
     println!("OFFLINE_DEMO,QUEUED,len={}", q.len());
 
     // Reconnect: renew presence, then drain queue.
@@ -989,6 +998,18 @@ pub async fn run_offline_demo() -> Result<(), String> {
     )
     .await?;
     println!("OFFLINE_DEMO,RENEW,{st:?}");
+
+    // While alice was offline, bob claimed valve-3 online and was granted it.
+    let bob_claim = LeaseClaim {
+        resource_id: "valve-3".into(),
+        claimant: "bob".into(),
+        expires_ms: now_ms() + 60_000,
+        version: 1,
+        op_id: format!("claim-bob-valve-{base}"),
+        speculative: false,
+    };
+    let (bob_st, _) = claim_lease(bob.as_ref(), &nodes, &bob_claim, timeout).await?;
+    println!("OFFLINE_DEMO,ONLINE_CLAIM,bob,valve-3,{bob_st:?}");
 
     let bob_addr: SocketAddr = bob_rec.endpoint.parse().map_err(|e| format!("{e}"))?;
     let bob_rx = {
@@ -1008,34 +1029,44 @@ pub async fn run_offline_demo() -> Result<(), String> {
         })
     };
 
-let t0 = Instant::now();
-let mut replayed = 0usize;
-for op in q.drain_ready() {
-    match op {
-        OfflineOp::Summary {
-            incident_id, text, zone, seq, ..
-        } => {
-            let msg = PeerMessage::new_summary("alice", zone, &incident_id, &text, DEFAULT_TTL_HOPS);
-            send_peer(&sock, bob_addr, &msg).await?;
-            println!(
-                "OFFLINE_DEMO,REPLAY_SUMMARY,seq={seq},{incident_id},t_ms={:.1}",
-                t0.elapsed().as_secs_f64() * 1000.0
-            );
+    let t0 = Instant::now();
+    let mut replayed = 0usize;
+    let mut conflicts = 0usize;
+    for op in q.drain_ready() {
+        match op {
+            OfflineOp::Summary {
+                incident_id, text, zone, seq, ..
+            } => {
+                let msg = PeerMessage::new_summary("alice", zone, &incident_id, &text, DEFAULT_TTL_HOPS);
+                send_peer(&sock, bob_addr, &msg).await?;
+                println!(
+                    "OFFLINE_DEMO,REPLAY_SUMMARY,seq={seq},{incident_id},t_ms={:.1}",
+                    t0.elapsed().as_secs_f64() * 1000.0
+                );
+            }
+            OfflineOp::SpeculativeClaim { claim, seq, .. } => {
+                let (status, _) = claim_lease(&sock, &nodes, &claim, timeout).await?;
+                println!(
+                    "OFFLINE_DEMO,REPLAY_CLAIM,seq={seq},{},{:?},speculative={},t_ms={:.1}",
+                    claim.resource_id,
+                    status,
+                    claim.speculative,
+                    t0.elapsed().as_secs_f64() * 1000.0
+                );
+                if matches!(status, LeaseAckStatus::Reconciliation) {
+                    conflicts += 1;
+                }
+            }
         }
-        OfflineOp::SpeculativeClaim { claim, seq, .. } => {
-            let (status, _) = claim_lease(&sock, &nodes, &claim, timeout).await?;
-            println!(
-                "OFFLINE_DEMO,REPLAY_CLAIM,seq={seq},{},{:?},speculative={},t_ms={:.1}",
-                claim.resource_id,
-                status,
-                claim.speculative,
-                t0.elapsed().as_secs_f64() * 1000.0
-            );
-        }
+        replayed += 1;
     }
-    replayed += 1;
-}
-println!("OFFLINE_DEMO,REPLAYED={replayed},SUPERSEDED={}", q.superseded_count());
+    println!(
+        "OFFLINE_DEMO,REPLAYED={replayed},SUPERSEDED={},CONFLICTS={conflicts}",
+        q.superseded_count()
+    );
+    if conflicts != 1 {
+        return Err(format!("expected 1 reconciliation after replay, got {conflicts}"));
+    }
     let reconcile_ms = t0.elapsed().as_secs_f64() * 1000.0;
     println!("OFFLINE_DEMO,RECONCILE_MS={:.3}", reconcile_ms);
     let _ = bob_rx.await;

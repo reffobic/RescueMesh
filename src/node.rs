@@ -2151,6 +2151,17 @@ impl Node {
         ok
     }
 
+    /// True when the stored lease entry already reflects this claim (by op_id).
+    fn lease_mentions(entry: &Option<LeaseEntry>, op_id: &str) -> bool {
+        match entry {
+            Some(LeaseEntry::Held(c)) => c.op_id == op_id,
+            Some(LeaseEntry::Reconciliation { first, second }) => {
+                first.op_id == op_id || second.op_id == op_id
+            }
+            None => false,
+        }
+    }
+
     async fn handle_lease_claim(self: &Arc<Self>, claim: LeaseClaim, reply_to: SocketAddr) {
         if self.is_muted() {
             return;
@@ -2201,12 +2212,15 @@ impl Node {
                 }
                 let deadline = Instant::now() + n.cfg.exec_timeout;
                 while Instant::now() < deadline {
-                    if n.leases.get(&claim.resource_id).is_some() {
+                    if Self::lease_mentions(&n.leases.get(&claim.resource_id), &claim.op_id) {
                         break;
                     }
                     sleep(Duration::from_millis(20)).await;
                 }
                 let entry = n.leases.get(&claim.resource_id);
+                if !Self::lease_mentions(&entry, &claim.op_id) {
+                    return; // the primary has not applied this claim; let its reply win
+                }
                 let status = match &entry {
                     Some(LeaseEntry::Reconciliation { .. }) => LeaseAckStatus::Reconciliation,
                     _ => LeaseAckStatus::Granted,
@@ -2230,12 +2244,16 @@ impl Node {
             if out.winner != n.id && out.winner != NO_WINNER {
                 let deadline = Instant::now() + n.cfg.exec_timeout;
                 while Instant::now() < deadline {
-                    if n.leases.get(&claim.resource_id).is_some() {
+                    if Self::lease_mentions(&n.leases.get(&claim.resource_id), &claim.op_id) {
                         break;
                     }
                     sleep(Duration::from_millis(20)).await;
                 }
                 let entry = n.leases.get(&claim.resource_id);
+                if !Self::lease_mentions(&entry, &claim.op_id) {
+                    n.strategy.forget(&req_id);
+                    return;
+                }
                 let status = match &entry {
                     Some(LeaseEntry::Reconciliation { .. }) => LeaseAckStatus::Reconciliation,
                     Some(LeaseEntry::Held(c)) if c.claimant == claim.claimant => {
