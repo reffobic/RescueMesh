@@ -267,9 +267,6 @@ impl SyncProgress {
 const SYNC_CHUNK: usize = 8;
 const SYNC_ATTEMPTS: usize = 3;
 
-/// Pseudo-client name used by failure-injection elections (see `Node::score_for`).
-const INJECT_CLIENT: &str = "__failure_injector__";
-
 /// Settings of the periodic failure injector. `from_env` returns None unless RM_FAIL_INJECT=1.
 #[derive(Clone, Debug)]
 pub struct InjectConfig {
@@ -1182,9 +1179,6 @@ impl Node {
     }
     /// Score snapshot for a request coming from `client`.
     pub fn score_for(&self, client: &str) -> u64 {
-        if client == INJECT_CLIENT {
-            return 0; // failure-injection rounds ignore load: the victim is picked by the hash tie-break
-        }
         self.metrics.score(&self.cfg, client)
     }
 
@@ -2415,18 +2409,14 @@ impl Node {
         if self.is_muted() || !self.is_ready() {
             return;
         }
-        // An ordinary Bully round with a reserved request id. All scores are 0 (see `score_for`),
-        // so the winner is the node with the smallest hash of (round id, node id).
-        let key = format!("__fail_round_{round}");
-        let out = self.strategy.elect(self, &key, INJECT_CLIENT, 0).await;
-        self.strategy.forget(&key);
-        if !out.complete {
-            println!("FAILINJECT,{round},none,0");
-            return;
-        }
+        // Rotation: every node derives the same victim from the round number alone.
+        // No election and no messages: victim = the (round mod N)-th node id in sorted order.
+        let mut ids: Vec<NodeId> = self.peers.iter().map(|(id, _)| *id).collect();
+        ids.sort_unstable();
+        let victim = ids[(round % ids.len() as u64) as usize];
         let secs = mute_duration_secs(inj.seed, round, inj.max_secs);
-        println!("FAILINJECT,{round},{},{secs}", out.winner);
-        if out.winner != self.id {
+        println!("FAILINJECT,{round},{victim},{secs}");
+        if victim != self.id {
             return;
         }
         // Never take down a second node: the others must still form a majority.
@@ -2434,7 +2424,7 @@ impl Node {
             println!("FAILINJECT_SKIP,{round},{}", self.id);
             return;
         }
-        sleep(self.cfg.t_ok).await; // let the COORDINATOR retries reach the others before going silent
+        
         self.injected.fetch_add(1, Relaxed);
         self.mute_for(secs);
     }
