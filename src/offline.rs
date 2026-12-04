@@ -3,7 +3,8 @@
 //! Policy (documented for the report):
 //! - Allowed offline: peer summaries, acks, offers (queued locally).
 //! - Forbidden offline as authoritative: new cloud leases. They may be queued as
-//!   `SpeculativeClaim` and must be submitted to the cloud on reconnect.
+//!   `SpeculativeClaim` and must be submitted to the cloud on reconnect, where
+//!   `lease_client::reconcile_claim` turns them into Confirmed / Conflict / Expired.
 //! - Retention: max `cap` entries and max `max_age_ms` age; older entries are dropped
 //!   as obsolete on enqueue/drain.
 //! - Obsolete rule: a newer item for the same incident (summary) or resource (claim)
@@ -13,7 +14,7 @@
 
 use crate::dissemination::interfaces::OfflineDeliveryHook;
 use crate::dissemination::types::{P2pEnvelope, PeerId};
-use crate::types::LeaseClaim;
+use crate::lease::LeaseOp;
 use async_trait::async_trait;
 use std::collections::HashMap;
 use std::collections::VecDeque;
@@ -30,8 +31,9 @@ pub enum OfflineOp {
         queued_ms: u64,
         seq: u64,
     },
+    /// A lease claim made while disconnected. Not authoritative until the cloud confirms it.
     SpeculativeClaim {
-        claim: LeaseClaim,
+        op: LeaseOp,
         queued_ms: u64,
         seq: u64,
     },
@@ -87,7 +89,7 @@ impl OfflineQueue {
     fn key(op: &OfflineOp) -> String {
         match op {
             OfflineOp::Summary { incident_id, .. } => format!("inc:{incident_id}"),
-            OfflineOp::SpeculativeClaim { claim, .. } => format!("res:{}", claim.resource_id),
+            OfflineOp::SpeculativeClaim { op, .. } => format!("res:{}", op.resource_id),
         }
     }
 
@@ -137,10 +139,9 @@ impl OfflineQueue {
         });
     }
 
-    pub fn push_speculative_claim(&self, mut claim: LeaseClaim) {
-        claim.speculative = true;
+    pub fn push_speculative_claim(&self, op: LeaseOp) {
         let _ = self.enqueue(OfflineOp::SpeculativeClaim {
-            claim,
+            op,
             queued_ms: Self::now_ms(),
             seq: self.next_seq.fetch_add(1, Relaxed),
         });
@@ -249,21 +250,22 @@ mod tests {
     }
 
     #[test]
-    fn speculative_claim_flagged() {
-        let q = OfflineQueue::new(8, 60_000);
-        q.push_speculative_claim(LeaseClaim {
+    fn speculative_claim_is_queued_and_newer_claim_on_same_resource_supersedes() {
+        use crate::lease::LeaseAction;
+        let claim = |op_id: &str| LeaseOp {
+            op_id: op_id.into(),
             resource_id: "R1".into(),
-            claimant: "alice".into(),
-            expires_ms: 9_999,
-            version: 1,
-            op_id: "op1".into(),
-            speculative: false,
-        });
+            holder_id: "alice".into(),
+            action: LeaseAction::Claim,
+            lease_ms: 60_000,
+            token: 0,
+        };
+        let q = OfflineQueue::new(8, 60_000);
+        q.push_speculative_claim(claim("op1"));
+        q.push_speculative_claim(claim("op2"));
         let d = q.drain_ready();
-        assert!(matches!(
-            &d[0],
-            OfflineOp::SpeculativeClaim { claim, .. } if claim.speculative
-        ));
+        assert_eq!(d.len(), 1);
+        assert!(matches!(&d[0], OfflineOp::SpeculativeClaim { op, .. } if op.op_id == "op2"));
     }
 
     #[test]

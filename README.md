@@ -23,6 +23,19 @@ RM_NODES=... RM_NODE_ID=1 cargo run -- node
 RM_NODES=... cargo run -- client
 ```
 
+## Resource leases (Phase 2)
+
+Resources are claimed through fenced, time-limited leases. The three nodes agree on each change with one Paxos instance per resource version, so two clients can never both hold the same resource. See [`docs/LEASES.md`](docs/LEASES.md); for the offline rules, see [`docs/PHASE2_OFFLINE_POLICY.md`](docs/PHASE2_OFFLINE_POLICY.md).
+
+```bash
+cargo run -- conflict                   # two clients claim one resource at the same instant
+cargo run -- lease-demo                 # offline claim -> Conflict, fencing tokens, all nodes agree
+cargo run -- lease claim pump-7 30000   # claim | renew R TOKEN | release R TOKEN | query R
+cargo run -- lease-bench                # RM_LEASE_CLIENTS / RM_LEASE_OPS / RM_LEASE_RESOURCES
+```
+
+Incident plans lease their resources for `RM_ASSIGN_LEASE_MS` (default 30000). Set it to `0` to turn this off, which reproduces the Phase 1 load runs.
+
 ## Stress harness
 
 Automates load, imbalance, failure, and rejoin experiments. Scripts: `stress/load_client.py`, `fault_inject.py`, `run_experiments.py`, `analyze_results.py`.

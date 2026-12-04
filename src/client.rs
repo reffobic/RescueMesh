@@ -1,4 +1,6 @@
 use crate::{
+    lease::{LeaseAction, LeaseStatus},
+    lease_client::{reconcile_claim, LeaseClient, LocalState},
     node::Msg,
     offline::{OfflineOp, OfflineQueue},
     p2p::{
@@ -6,8 +8,8 @@ use crate::{
         DEFAULT_TTL_HOPS,
     },
     types::{
-        Capability, DiscoveryFilter, IncidentCategory, IncidentRequest, IncidentStatus, LeaseAckStatus,
-        LeaseClaim, PresenceRecord, PresenceRole, PresenceStatus, ResponsePlan, ZoneId,
+        Capability, DiscoveryFilter, IncidentCategory, IncidentRequest, IncidentStatus,
+        PresenceRecord, PresenceRole, PresenceStatus, ResponsePlan, ZoneId,
     },
 };
 use std::{
@@ -857,86 +859,50 @@ pub async fn run_p2p_demo() -> Result<(), String> {
     Ok(())
 }
 
-pub async fn claim_lease(
-    sock: &UdpSocket,
-    nodes: &[SocketAddr],
-    claim: &LeaseClaim,
-    timeout: Duration,
-) -> Result<(LeaseAckStatus, Option<crate::types::LeaseEntry>), String> {
-    let reply_to = sock.local_addr().map_err(|e| e.to_string())?;
-    let msg = Msg::LeaseClaimReq {
-        claim: claim.clone(),
-        reply_to,
-    };
-    let bytes = serde_json::to_vec(&msg).map_err(|e| e.to_string())?;
-    for addr in nodes {
-        let _ = sock.send_to(&bytes, addr).await;
-    }
-    let deadline = Instant::now() + timeout;
-    let mut buf = vec![0u8; 65535];
-    loop {
-        let remaining = deadline.saturating_duration_since(Instant::now());
-        if remaining.is_zero() {
-            return Err("lease claim timed out".into());
-        }
-        let Ok(Ok((n, _))) = tokio::time::timeout(remaining, sock.recv_from(&mut buf)).await else {
-            return Err("lease claim timed out".into());
-        };
-        if let Ok(Msg::LeaseClaimAck {
-            resource_id,
-            op_id,
-            status,
-            entry,
-            ..
-        }) = serde_json::from_slice::<Msg>(&buf[..n])
-        {
-            if resource_id == claim.resource_id && op_id == claim.op_id {
-                return Ok((status, entry));
-            }
-        }
-    }
-}
-
-/// Deliberate dual-claim under concurrency → visible Reconciliation.
+/// Required scenario "Conflicting claim": alice and bob claim the same resource at the same
+/// instant through two different cloud nodes. The per-resource Paxos round lets exactly one win;
+/// the other is told who holds it, and no node may show a different holder.
 pub async fn run_conflict_demo() -> Result<(), String> {
     let nodes = cloud_nodes()?;
-    let timeout = Duration::from_millis(env_u64("RM_CLIENT_TIMEOUT_MS", 5000)?);
-    let sock_a = bind_client_socket().await?;
-    let sock_b = bind_client_socket().await?;
-    let now = now_ms();
-    let claim_a = LeaseClaim {
-        resource_id: "generator-1".into(),
-        claimant: "alice".into(),
-        expires_ms: now + 60_000,
-        version: 1,
-        op_id: format!("claim-alice-{now}"),
-        speculative: false,
-    };
-    let claim_b = LeaseClaim {
-        resource_id: "generator-1".into(),
-        claimant: "bob".into(),
-        expires_ms: now + 60_000,
-        version: 1,
-        op_id: format!("claim-bob-{now}"),
-        speculative: false,
-    };
-    let (st_a, _) = claim_lease(&sock_a, &nodes, &claim_a, timeout).await?;
-    println!("CONFLICT_DEMO,CLAIM,alice,{st_a:?}");
-    let (st_b, entry) = claim_lease(&sock_b, &nodes, &claim_b, timeout).await?;
-    println!("CONFLICT_DEMO,CLAIM,bob,{st_b:?}");
-    match (&st_b, &entry) {
-        (LeaseAckStatus::Reconciliation, Some(crate::types::LeaseEntry::Reconciliation { first, second })) => {
-            println!(
-                "CONFLICT_DEMO,RECONCILIATION,resource=generator-1,first={},second={}",
-                first.claimant, second.claimant
-            );
-            println!("CONFLICT_DEMO,OK");
-            Ok(())
-        }
-        _ => Err(format!(
-            "expected Reconciliation, got status={st_b:?} entry={entry:?}"
-        )),
+    let resource = format!("generator-{}", now_ms());
+    let alice = Arc::new(LeaseClient::new("alice", nodes.clone()));
+    let bob = Arc::new(LeaseClient::new("bob", nodes.clone()));
+    let op_a = alice.op(LeaseAction::Claim, &resource, 60_000, 0);
+    let op_b = bob.op(LeaseAction::Claim, &resource, 60_000, 0);
+    let (a, b) = (Arc::clone(&alice), Arc::clone(&bob));
+    let (ra, rb) = tokio::join!(
+        tokio::spawn(async move { a.call_via(&op_a, 0).await }),
+        tokio::spawn(async move { b.call_via(&op_b, 1).await }),
+    );
+    let (ra, rb) = (ra.map_err(|e| e.to_string())?, rb.map_err(|e| e.to_string())?);
+    for (who, r) in [("alice", &ra), ("bob", &rb)] {
+        println!("CONFLICT_DEMO,CLAIM,{who},{:?},via_node={},kind={}", r.status, r.node_id, r.kind);
     }
+    let (winner, loser) = match (ra.status, rb.status) {
+        (LeaseStatus::Confirmed, LeaseStatus::Rejected) => (&ra, &rb),
+        (LeaseStatus::Rejected, LeaseStatus::Confirmed) => (&rb, &ra),
+        _ => {
+            return Err(format!(
+                "expected exactly one winner, got alice={:?} bob={:?}",
+                ra.status, rb.status
+            ))
+        }
+    };
+    if loser.kind != "held" {
+        return Err(format!("loser should be told the resource is held, got {loser:?}"));
+    }
+    let holder = winner.lease.as_ref().ok_or("winner reply carries no lease")?.holder_id.clone();
+    println!("CONFLICT_DEMO,DETECTED,resource={resource},holder={holder},loser_told=\"{}\"", loser.reason);
+    sleep(Duration::from_millis(100)).await; // let the Commit reach every node
+    for (node, lease) in alice.query_all(&resource).await {
+        let seen = lease.map(|l| l.holder_id);
+        println!("CONFLICT_DEMO,NODE_VIEW,node={node},holder={}", seen.as_deref().unwrap_or("none"));
+        if seen.as_ref().is_some_and(|h| *h != holder) {
+            return Err(format!("node {node} shows holder {seen:?}, expected {holder}"));
+        }
+    }
+    println!("CONFLICT_DEMO,OK");
+    Ok(())
 }
 
 /// Offline queue → reconnect renew → replay speculative claim + summary.
@@ -977,23 +943,14 @@ pub async fn run_offline_demo() -> Result<(), String> {
     q.push_summary("inc-offline-1", "queued while disconnected", 1);
     // Same incident again while still offline: the newer text makes the older one obsolete.
     q.push_summary("inc-offline-1", "updated while still disconnected", 1);
-    q.push_speculative_claim(LeaseClaim {
-        resource_id: "pump-9".into(),
-        claimant: "alice".into(),
-        expires_ms: now_ms() + 60_000,
-        version: 1,
-        op_id: format!("spec-alice-{base}"),
-        speculative: true,
-    });
+    // Offline lease claims are only queued; the client treats them as Speculative.
+    let alice_leases = LeaseClient::new("alice", nodes.clone());
+    let bob_leases = LeaseClient::new("bob", nodes.clone());
+    let pump = format!("pump-9-{base}");
+    let valve = format!("valve-3-{base}");
+    q.push_speculative_claim(alice_leases.op(LeaseAction::Claim, &pump, 60_000, 0));
     // A second offline claim, on a resource that bob will claim online meanwhile.
-    q.push_speculative_claim(LeaseClaim {
-        resource_id: "valve-3".into(),
-        claimant: "alice".into(),
-        expires_ms: now_ms() + 60_000,
-        version: 1,
-        op_id: format!("spec-alice-valve-{base}"),
-        speculative: true,
-    });
+    q.push_speculative_claim(alice_leases.op(LeaseAction::Claim, &valve, 60_000, 0));
     println!("OFFLINE_DEMO,QUEUED,len={}", q.len());
 
     // Reconnect: renew presence, then drain queue.
@@ -1011,16 +968,11 @@ pub async fn run_offline_demo() -> Result<(), String> {
     println!("OFFLINE_DEMO,RENEW,{st:?}");
 
     // While alice was offline, bob claimed valve-3 online and was granted it.
-    let bob_claim = LeaseClaim {
-        resource_id: "valve-3".into(),
-        claimant: "bob".into(),
-        expires_ms: now_ms() + 60_000,
-        version: 1,
-        op_id: format!("claim-bob-valve-{base}"),
-        speculative: false,
-    };
-    let (bob_st, _) = claim_lease(bob.as_ref(), &nodes, &bob_claim, timeout).await?;
-    println!("OFFLINE_DEMO,ONLINE_CLAIM,bob,valve-3,{bob_st:?}");
+    let bob_r = bob_leases.call(&bob_leases.op(LeaseAction::Claim, &valve, 60_000, 0)).await;
+    println!("OFFLINE_DEMO,ONLINE_CLAIM,bob,{valve},{:?}", bob_r.status);
+    if bob_r.status != LeaseStatus::Confirmed {
+        return Err(format!("bob's online claim should be confirmed, got {bob_r:?}"));
+    }
 
     let bob_addr: SocketAddr = bob_rec.endpoint.parse().map_err(|e| format!("{e}"))?;
     let bob_rx = {
@@ -1055,17 +1007,20 @@ pub async fn run_offline_demo() -> Result<(), String> {
                     t0.elapsed().as_secs_f64() * 1000.0
                 );
             }
-            OfflineOp::SpeculativeClaim { claim, seq, .. } => {
-                let (status, _) = claim_lease(&sock, &nodes, &claim, timeout).await?;
+            OfflineOp::SpeculativeClaim { op, seq, queued_ms } => {
+                let (state, reply) = reconcile_claim(&alice_leases, &op, queued_ms).await;
+                let holder = reply.and_then(|r| r.lease).map(|l| l.holder_id).unwrap_or_default();
                 println!(
-                    "OFFLINE_DEMO,REPLAY_CLAIM,seq={seq},{},{:?},speculative={},t_ms={:.1}",
-                    claim.resource_id,
-                    status,
-                    claim.speculative,
+                    "OFFLINE_DEMO,REPLAY_CLAIM,seq={seq},{},{state:?},holder={holder},t_ms={:.1}",
+                    op.resource_id,
                     t0.elapsed().as_secs_f64() * 1000.0
                 );
-                if matches!(status, LeaseAckStatus::Reconciliation) {
+                if state == LocalState::Conflict {
                     conflicts += 1;
+                }
+                if state == LocalState::Speculative {
+                    // No majority answered: keep it (same seq and age) for the next reconnect.
+                    q.enqueue(OfflineOp::SpeculativeClaim { op, queued_ms, seq });
                 }
             }
         }
@@ -1076,7 +1031,7 @@ pub async fn run_offline_demo() -> Result<(), String> {
         q.superseded_count()
     );
     if conflicts != 1 {
-        return Err(format!("expected 1 reconciliation after replay, got {conflicts}"));
+        return Err(format!("expected 1 conflict after replay, got {conflicts}"));
     }
     let reconcile_ms = t0.elapsed().as_secs_f64() * 1000.0;
     println!("OFFLINE_DEMO,RECONCILE_MS={:.3}", reconcile_ms);

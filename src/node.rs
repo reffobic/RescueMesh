@@ -8,11 +8,11 @@ use crate::election::{supersedes, wait_for, Config, ElectionStrategy, Metrics, N
 use crate::fault_tolerance::{
     FaultError, FaultToleranceManager, LogEntry, PeerReplicationTransport, VersionVector,
 };
-use crate::leases::{ClaimOutcome, LeaseTable};
+use crate::lease::{LeaseMsg, LeaseState};
 use crate::planner::{self, PlannerParams};
 use crate::snapshot::{DiscoverySource, SnapshotParams, SnapshotSource, SplitMix64};
 use crate::types::{
-    DiscoveryFilter, IncidentRequest, LeaseAckStatus, LeaseClaim, LeaseEntry, PresenceRecord,
+    DiscoveryFilter, IncidentRequest, PresenceRecord,
     PresenceStatus, ResponsePlan,
 };
 use async_trait::async_trait;
@@ -150,28 +150,8 @@ pub enum Msg {
     Peer {
         msg: crate::p2p::PeerMessage,
     },
-    // --- Phase 2 leases ---
-    LeaseClaimReq {
-        claim: LeaseClaim,
-        reply_to: SocketAddr,
-    },
-    LeaseClaimAck {
-        resource_id: String,
-        op_id: String,
-        status: LeaseAckStatus,
-        entry: Option<LeaseEntry>,
-        under_replicated: bool,
-    },
-    LeaseReplicate {
-        entry: LeaseEntry,
-        resource_id: String,
-        from: NodeId,
-    },
-    LeaseReplicateAck {
-        resource_id: String,
-        op_id: String,
-        from: NodeId,
-    },
+    // --- Phase 2 resource leases (Paxos per resource version, see lease.rs) ---
+    Lease(LeaseMsg),
     /// Sticky directory/lease primary announcement (epoch lease).
     DirPrimaryAnnounce {
         primary: NodeId,
@@ -223,8 +203,6 @@ impl Msg {
             | Msg::DirReplicate { from, .. }
             | Msg::DirReplicateAck { from, .. }
             | Msg::DirRemove { from, .. }
-            | Msg::LeaseReplicate { from, .. }
-            | Msg::LeaseReplicateAck { from, .. }
             | Msg::DirPrimaryAnnounce { from, .. }
             | Msg::FtReplicate { from, .. }
             | Msg::FtReplicateAck { from, .. }
@@ -233,6 +211,7 @@ impl Msg {
             | Msg::FtSync { from, .. }
             | Msg::FtSyncReply { from, .. } => Some(*from),
             Msg::Coordinator { winner, .. } => Some(*winner),
+            Msg::Lease(m) => m.sender(),
             _ => None,
         }
     }
@@ -246,8 +225,6 @@ pub struct SyncEntry {
     pub attempt: u32,
     pub origin: NodeId,
     pub presence: Option<PresenceRecord>,
-    pub lease_resource_id: Option<String>,
-    pub lease: Option<LeaseEntry>,
 }
 
 #[derive(Default)]
@@ -323,11 +300,9 @@ pub struct Node {
     cpu_slots: Arc<Semaphore>,
     snapshots: Arc<dyn SnapshotSource>, // Service 1 input; Phase 2 DiscoverySource
     directory: Arc<PresenceDirectory>,
-    leases: Arc<LeaseTable>,
+    pub(crate) leases: LeaseState, // replicated resource leases (lease.rs)
     dir_acks: Mutex<HashMap<String, HashSet<NodeId>>>,
     dir_ack_notify: Notify,
-    lease_acks: Mutex<HashMap<String, HashSet<NodeId>>>,
-    lease_ack_notify: Notify,
     planner_params: PlannerParams,
     sim_delay: Duration, // optional simulated service time (RM_SIM_DELAY_MS, default 300)
     active_requests: AtomicU64,
@@ -961,11 +936,9 @@ impl Node {
             cpu_slots,
             snapshots,
             directory,
-            leases: Arc::new(LeaseTable::new()),
+            leases: LeaseState::default(),
             dir_acks: Mutex::new(HashMap::new()),
             dir_ack_notify: Notify::new(),
-            lease_acks: Mutex::new(HashMap::new()),
-            lease_ack_notify: Notify::new(),
             planner_params: PlannerParams::from_env(),
             sim_delay: Duration::from_millis(
                 std::env::var("RM_SIM_DELAY_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(300),
@@ -1018,6 +991,11 @@ impl Node {
     }
     pub fn is_muted(&self) -> bool {
         self.muted.load(Relaxed)
+    }
+    /// Tests: drop all traffic to and from this node (simulates message loss) without a rejoin.
+    #[cfg(test)]
+    pub fn set_muted(&self, on: bool) {
+        self.muted.store(on, Relaxed);
     }
     /// False until the node has (re)learned liveness and synced state; the election
     /// keeps a non-ready node from winning so it never acts on stale data.
@@ -1128,8 +1106,6 @@ impl Node {
                         attempt,
                         origin,
                         presence: None,
-                        lease_resource_id: None,
-                        lease: None,
                     }
                 })
                 .collect()
@@ -1141,19 +1117,6 @@ impl Node {
                 attempt: 0,
                 origin: self.id,
                 presence: Some(record),
-                lease_resource_id: None,
-                lease: None,
-            });
-        }
-        for (rid, entry) in self.leases.snapshot_all() {
-            entries.push(SyncEntry {
-                plan: None,
-                under_replicated: false,
-                attempt: 0,
-                origin: self.id,
-                presence: None,
-                lease_resource_id: Some(rid),
-                lease: Some(entry),
             });
         }
         let chunks: Vec<&[SyncEntry]> = entries.chunks(SYNC_CHUNK).collect();
@@ -1188,7 +1151,7 @@ impl Node {
             self.send_addr(*addr, m).await;
         }
     }
-    async fn send_addr(&self, addr: SocketAddr, m: &Msg) {
+    pub(crate) async fn send_addr(&self, addr: SocketAddr, m: &Msg) {
         if self.is_muted() {
             return; // simulated crash: send nothing
         }
@@ -1327,6 +1290,12 @@ impl Node {
                         req,
                         reply_to: source,
                     },
+                    Msg::Lease(LeaseMsg::Request { op, .. }) => {
+                        Msg::Lease(LeaseMsg::Request { op, reply_to: source })
+                    }
+                    Msg::Lease(LeaseMsg::Query { resource_id, .. }) => {
+                        Msg::Lease(LeaseMsg::Query { resource_id, reply_to: source })
+                    }
                     other => other,
                 };
                 dispatch_node.handle(msg).await;
@@ -1510,7 +1479,10 @@ impl Node {
                 )
                 .await;
             }
-            Msg::SyncRequest { from } => self.serve_sync(from).await,
+            Msg::SyncRequest { from } => {
+                self.serve_sync(from).await;
+                self.serve_lease_sync(from).await;
+            }
             Msg::SyncReply {
                 from,
                 part,
@@ -1523,19 +1495,6 @@ impl Node {
                     }
                     if let Some(record) = e.presence {
                         let _ = self.directory.apply(record);
-                    }
-                    if let (Some(rid), Some(entry)) = (e.lease_resource_id, e.lease) {
-                        // Rejoin: install peer's lease view (conflict stays visible).
-                        match entry {
-                            LeaseEntry::Held(c) => {
-                                let _ = self.leases.apply(c, Self::now_ms());
-                            }
-                            LeaseEntry::Reconciliation { first, second } => {
-                                let _ = self.leases.apply(first, Self::now_ms());
-                                let _ = self.leases.apply(second, Self::now_ms());
-                                let _ = rid;
-                            }
-                        }
                     }
                 }
                 {
@@ -1626,48 +1585,7 @@ impl Node {
                     self.id, msg.msg_id, msg.origin
                 );
             }
-            Msg::LeaseClaimReq { claim, reply_to } => {
-                self.handle_lease_claim(claim, reply_to).await;
-            }
-            Msg::LeaseReplicate {
-                entry,
-                resource_id,
-                from,
-            } => {
-                let op_id = match &entry {
-                    LeaseEntry::Held(c) => c.op_id.clone(),
-                    LeaseEntry::Reconciliation { second, .. } => second.op_id.clone(),
-                };
-                match entry {
-                    LeaseEntry::Held(c) => {
-                        let _ = self.leases.apply(c, Self::now_ms());
-                    }
-                    LeaseEntry::Reconciliation { first, second } => {
-                        let _ = self.leases.apply(first, Self::now_ms());
-                        let _ = self.leases.apply(second, Self::now_ms());
-                    }
-                }
-                self.send_to(
-                    from,
-                    &Msg::LeaseReplicateAck {
-                        resource_id,
-                        op_id,
-                        from: self.id,
-                    },
-                )
-                .await;
-            }
-            Msg::LeaseReplicateAck {
-                resource_id,
-                from,
-                ..
-            } => {
-                if let Some(set) = self.lease_acks.lock().unwrap().get_mut(&resource_id) {
-                    set.insert(from);
-                }
-                self.lease_ack_notify.notify_waiters();
-            }
-            Msg::LeaseClaimAck { .. } => {}
+            Msg::Lease(m) => self.handle_lease(m).await,
             Msg::DirPrimaryAnnounce {
                 primary,
                 epoch,
@@ -2161,227 +2079,6 @@ impl Node {
         ok
     }
 
-    /// True when the stored lease entry already reflects this claim (by op_id).
-    fn lease_mentions(entry: &Option<LeaseEntry>, op_id: &str) -> bool {
-        match entry {
-            Some(LeaseEntry::Held(c)) => c.op_id == op_id,
-            Some(LeaseEntry::Reconciliation { first, second }) => {
-                first.op_id == op_id || second.op_id == op_id
-            }
-            None => false,
-        }
-    }
-
-    async fn handle_lease_claim(self: &Arc<Self>, claim: LeaseClaim, reply_to: SocketAddr) {
-        if self.is_muted() {
-            return;
-        }
-        let n = self.clone();
-        tokio::spawn(async move {
-            n.ensure_dir_primary().await;
-            if Self::sticky_primary_enabled() {
-                if n.dir_primary.i_am_primary(n.id) {
-                    let outcome = n.leases.apply(claim.clone(), Node::now_ms());
-                    let status = LeaseAckStatus::from(outcome);
-                    let entry = n.leases.get(&claim.resource_id);
-                    let under = if matches!(
-                        outcome,
-                        ClaimOutcome::Granted
-                            | ClaimOutcome::Renewed
-                            | ClaimOutcome::Reconciliation
-                    ) {
-                        if let Some(ref e) = entry {
-                            !n.replicate_lease(&claim.resource_id, e, &claim.op_id).await
-                        } else {
-                            false
-                        }
-                    } else {
-                        false
-                    };
-                    println!(
-                        "LEASE,CLAIM,{},{},{},{:?},under={},recon={},via=sticky_primary",
-                        n.id,
-                        claim.resource_id,
-                        claim.claimant,
-                        status,
-                        under,
-                        n.leases.reconciliation_count()
-                    );
-                    n.send_addr(
-                        reply_to,
-                        &Msg::LeaseClaimAck {
-                            resource_id: claim.resource_id.clone(),
-                            op_id: claim.op_id.clone(),
-                            status,
-                            entry,
-                            under_replicated: under,
-                        },
-                    )
-                    .await;
-                    return;
-                }
-                let deadline = Instant::now() + n.cfg.exec_timeout;
-                while Instant::now() < deadline {
-                    if Self::lease_mentions(&n.leases.get(&claim.resource_id), &claim.op_id) {
-                        break;
-                    }
-                    sleep(Duration::from_millis(20)).await;
-                }
-                let entry = n.leases.get(&claim.resource_id);
-                if !Self::lease_mentions(&entry, &claim.op_id) {
-                    return; // the primary has not applied this claim; let its reply win
-                }
-                let status = match &entry {
-                    Some(LeaseEntry::Reconciliation { .. }) => LeaseAckStatus::Reconciliation,
-                    _ => LeaseAckStatus::Granted,
-                };
-                n.send_addr(
-                    reply_to,
-                    &Msg::LeaseClaimAck {
-                        resource_id: claim.resource_id.clone(),
-                        op_id: claim.op_id.clone(),
-                        status,
-                        entry,
-                        under_replicated: false,
-                    },
-                )
-                .await;
-                return;
-            }
-            let req_id = format!("lease:{}", claim.op_id);
-            n.elections.fetch_add(1, Relaxed);
-            let out = n.strategy.elect(&n, &req_id, &claim.claimant, 0).await;
-            if out.winner != n.id && out.winner != NO_WINNER {
-                let deadline = Instant::now() + n.cfg.exec_timeout;
-                while Instant::now() < deadline {
-                    if Self::lease_mentions(&n.leases.get(&claim.resource_id), &claim.op_id) {
-                        break;
-                    }
-                    sleep(Duration::from_millis(20)).await;
-                }
-                let entry = n.leases.get(&claim.resource_id);
-                if !Self::lease_mentions(&entry, &claim.op_id) {
-                    n.strategy.forget(&req_id);
-                    return;
-                }
-                let status = match &entry {
-                    Some(LeaseEntry::Reconciliation { .. }) => LeaseAckStatus::Reconciliation,
-                    Some(LeaseEntry::Held(c)) if c.claimant == claim.claimant => {
-                        LeaseAckStatus::Granted
-                    }
-                    _ => LeaseAckStatus::Granted,
-                };
-                n.send_addr(
-                    reply_to,
-                    &Msg::LeaseClaimAck {
-                        resource_id: claim.resource_id.clone(),
-                        op_id: claim.op_id.clone(),
-                        status,
-                        entry,
-                        under_replicated: false,
-                    },
-                )
-                .await;
-                n.strategy.forget(&req_id);
-                return;
-            }
-            if out.winner == NO_WINNER {
-                n.strategy.forget(&req_id);
-                return;
-            }
-            let outcome = n.leases.apply(claim.clone(), Node::now_ms());
-            let status = LeaseAckStatus::from(outcome);
-            let entry = n.leases.get(&claim.resource_id);
-            let under = if matches!(
-                outcome,
-                ClaimOutcome::Granted | ClaimOutcome::Renewed | ClaimOutcome::Reconciliation
-            ) {
-                if let Some(ref e) = entry {
-                    !n.replicate_lease(&claim.resource_id, e, &claim.op_id).await
-                } else {
-                    false
-                }
-            } else {
-                false
-            };
-            println!(
-                "LEASE,CLAIM,{},{},{},{:?},under={},recon={}",
-                n.id,
-                claim.resource_id,
-                claim.claimant,
-                status,
-                under,
-                n.leases.reconciliation_count()
-            );
-            n.send_addr(
-                reply_to,
-                &Msg::LeaseClaimAck {
-                    resource_id: claim.resource_id.clone(),
-                    op_id: claim.op_id.clone(),
-                    status,
-                    entry,
-                    under_replicated: under,
-                },
-            )
-            .await;
-            n.strategy.forget(&req_id);
-        });
-    }
-
-    async fn replicate_lease(&self, resource_id: &str, entry: &LeaseEntry, op_id: &str) -> bool {
-        let need = (self.peers.len() / 2 + 1).saturating_sub(1);
-        if need == 0 {
-            return true;
-        }
-        let ack_key = resource_id.to_string();
-        self.lease_acks
-            .lock()
-            .unwrap()
-            .insert(ack_key.clone(), HashSet::new());
-        let msg = Msg::LeaseReplicate {
-            entry: entry.clone(),
-            resource_id: resource_id.to_string(),
-            from: self.id,
-        };
-        let deadline = Instant::now() + self.cfg.repl_timeout;
-        let count = |me: &Node| {
-            me.lease_acks
-                .lock()
-                .unwrap()
-                .get(&ack_key)
-                .map_or(0, |s| s.len())
-        };
-        let ok = loop {
-            let targets: Vec<NodeId> = {
-                let a = self.lease_acks.lock().unwrap();
-                let got = a.get(&ack_key);
-                self.alive_peers()
-                    .into_iter()
-                    .filter(|p| got.map_or(true, |s| !s.contains(p)))
-                    .collect()
-            };
-            for p in targets {
-                self.send_to(p, &msg).await;
-            }
-            if count(self) >= need {
-                break true;
-            }
-            if Instant::now() >= deadline {
-                break false;
-            }
-            let _ = wait_for(&self.lease_ack_notify, self.cfg.repl_retry, || {
-                count(self) >= need
-            })
-            .await;
-            if count(self) >= need {
-                break true;
-            }
-        };
-        self.lease_acks.lock().unwrap().remove(&ack_key);
-        let _ = op_id;
-        ok
-    }
-
     // ---------- fault injection ----------
     /// Count and hash of the committed plans (sorted by request id), so replicas can be compared.
     fn print_digest(&self) {
@@ -2539,6 +2236,8 @@ impl Node {
                 let processing_elapsed = t0.elapsed();
                 self.metrics
                     .record_service(processing_elapsed.as_secs_f64() * 1000.0);
+                // Phase 2: lease the plan's resources to the incident (the assignment record).
+                let plan = self.lease_plan_resources(&req, plan).await;
                 if self.is_muted() {
                     break; // crashed mid-execution: result is lost, others will re-elect
                 }
@@ -2740,7 +2439,7 @@ impl Node {
             .await
             .expect("CPU worker pool closed");
         let node_id = self.id;
-        let snap = self.snapshots.current();
+        let snap = self.snapshot_without_leased(self.snapshots.current(), &req.incident_id);
         let params = self.planner_params.clone();
         tokio::task::spawn_blocking(move || {
             let _permit = permit;

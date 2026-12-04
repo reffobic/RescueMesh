@@ -131,35 +131,3 @@ pub enum PresenceStatus {
     Conflict,
 }
 
-// ---------------------------------------------------------------------------
-// Phase 2 — Leases / claims (authoritative on cloud)
-// ---------------------------------------------------------------------------
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct LeaseClaim {
-    pub resource_id: String,
-    pub claimant: String,
-    pub expires_ms: u64,
-    pub version: u64,
-    pub op_id: String,
-    /// True when created while disconnected; must be confirmed by cloud.
-    pub speculative: bool,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum LeaseAckStatus {
-    Granted,
-    Renewed,
-    Reconciliation,
-    RejectedStale,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub enum LeaseEntry {
-    Held(LeaseClaim),
-    /// Visible conflict: two concurrent claims; do not silently merge.
-    Reconciliation {
-        first: LeaseClaim,
-        second: LeaseClaim,
-    },
-}

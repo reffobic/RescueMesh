@@ -4,7 +4,8 @@ mod directory;
 mod dissemination;
 mod election;
 mod fault_tolerance;
-mod leases;
+mod lease;
+mod lease_client;
 mod node;
 mod offline;
 mod p2p;
@@ -84,9 +85,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         "e2e" => {
             client::run_e2e_demo().await?;
         }
+        "lease" => {
+            let args: Vec<String> = std::env::args().skip(2).collect();
+            lease_client::run_cli(&args).await?;
+        }
+        "lease-demo" => lease_client::run_demo().await?,
+        "lease-bench" => lease_client::run_bench().await?,
         _ => {
             return Err(
-                "usage: rescue_mesh [node|client|discover|p2p|conflict|offline|e2e|p2p-demo [all|A..G]]"
+                "usage: rescue_mesh [node|client|discover|p2p|conflict|offline|e2e|lease|lease-demo|lease-bench|p2p-demo [all|A..G]]"
                     .into(),
             )
         }
