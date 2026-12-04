@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>RescueMesh · Cloud-P2P Control Center</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f4f6fb, #0b0f17);
+      --surface: light-dark(#ffffff, #121826);
+      --surface-2: light-dark(#f0f3f9, #192235);
+      --border: light-dark(#dfe5f0, #25324a);
+      --text: light-dark(#0f172a, #e6edf7);
+      --muted: light-dark(#5b677c, #8c9cb8);
+      --accent: light-dark(#2563eb, #3b82f6);
+      --accent-soft: light-dark(rgba(37, 99, 235, 0.1), rgba(59, 130, 246, 0.16));
+      --ok: light-dark(#059669, #10b981);
+      --ok-soft: light-dark(rgba(5, 150, 105, 0.12), rgba(16, 185, 129, 0.16));
+      --warn: light-dark(#d97706, #f59e0b);
+      --warn-soft: light-dark(rgba(217, 119, 6, 0.12), rgba(245, 158, 11, 0.16));
+      --err: light-dark(#dc2626, #ef4444);
+      --err-soft: light-dark(rgba(220, 38, 38, 0.12), rgba(239, 68, 68, 0.16));
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --radius: 14px;
+      accent-color: var(--accent);
+      scrollbar-color: var(--border) transparent;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      background: color-mix(in srgb, var(--surface) 84%, transparent);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.5px;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+    }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+    .brand small { color: var(--muted); font-size: 12px; display: block; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .code-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--text);
+      transition: border-color 0.15s;
+    }
+    .code-pill:hover { border-color: var(--accent); }
+    .code-pill .dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 10px;
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.08s, border-color 0.15s, background 0.15s;
+    }
+    button:hover:not(:disabled) { border-color: var(--accent); background: var(--surface-2); }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+    button.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--accent); }
+    button.danger { color: var(--err); border-color: color-mix(in srgb, var(--err) 35%, var(--border)); }
+    button.danger:hover:not(:disabled) { background: var(--err-soft); }
+
+    /* Main Grid */
+    main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+    }
+    @media (max-width: 1080px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .card-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+    .card-head .sub { font-size: 12px; color: var(--muted); }
+
+    /* Cluster Topology */
+    .topo-wrap {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+    @media (max-width: 680px) {
+      .topo-wrap { grid-template-columns: 1fr; }
+    }
+    .mesh-svg {
+      width: 100%;
+      max-width: 240px;
+      height: 185px;
+      margin: 0 auto;
+      display: block;
+    }
+    .node-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .node-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .node-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .node-title { font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+    .node-addr { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+    .node-ev { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 290px; }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .badge.online, .badge.passed, .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.muted, .badge.syncing, .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.stopped, .badge.failed, .badge.err { background: var(--err-soft); color: var(--err); }
+    .badge.paired, .badge.running, .badge.info { background: var(--accent-soft); color: var(--accent); }
+
+    /* Controls bar */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .controls-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+    }
+    select, input[type="number"], input[type="text"] {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-family: inherit;
+      font-size: 12.5px;
+    }
+
+    /* Scenarios Grid */
+    .scenarios-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 12px;
+    }
+    .scenario-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: border-color 0.15s;
+    }
+    .scenario-card:hover { border-color: var(--accent); }
+    .scenario-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .scenario-card h3 { margin: 0; font-size: 13.5px; font-weight: 700; }
+    .scenario-card p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+    .scenario-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .scenario-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .scenario-stat { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+    /* Win-share / Metrics bar */
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 600px) { .metrics-strip { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .kpi .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi .v { font-size: 18px; font-weight: 800; font-family: var(--mono); margin-top: 2px; }
+
+    .bars { display: flex; flex-direction: column; gap: 8px; }
+    .bar-row { display: grid; grid-template-columns: 64px 1fr 48px; align-items: center; gap: 8px; font-size: 12px; font-family: var(--mono); }
+    .bar-track { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #2563eb, #06b6d4); border-radius: 999px; transition: width 0.3s ease; }
+
+    /* Terminal Output & Events */
+    pre.terminal {
+      margin: 0;
+      background: light-dark(#0f172a, #060910);
+      color: #dbeafe;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      padding: 14px;
+      border-radius: 10px;
+      max-height: 320px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .event-list {
+      max-height: 220px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+    .ev-item {
+      display: grid;
+      grid-template-columns: 62px 76px 1fr;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--surface-2);
+    }
+    .ev-ts { color: var(--muted); }
+
+    /* Native Modal Dialog */
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 22px;
+      max-width: 560px;
+      width: calc(100% - 32px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    dialog::backdrop {
+      background: rgba(6, 10, 20, 0.6);
+      backdrop-filter: blur(4px);
+    }
+    .pair-box {
+      background: var(--surface-2);
+      border: 1px dashed var(--accent);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      margin: 12px 0;
+    }
+    .pair-code {
+      font-family: var(--mono);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--accent);
+      word-break: break-all;
+    }
+    .cmd-box {
+      background: light-dark(#0f172a, #060910);
+      color: #a5f3fc;
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 8px 0;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">RM</div>
+      <div>
+        <h1>RescueMesh Control Center</h1>
+        <small>Cloud-P2P Smart-Campus Emergency Coordination · Phase 1 + Phase 2</small>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="code-pill" id="openPairBtn" title="Pair other PCs using this code">
+        <span class="dot"></span>
+        <span>Pair Code: <strong id="hdrPairCode">...</strong></span>
+      </button>
+      <button class="primary" id="startLocalBtn">Start 3-Node Cloud</button>
+      <button class="danger" id="stopLocalBtn">Stop Cloud</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT COLUMN: Topology + Scenarios -->
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>3-Node Cloud Mesh &amp; Live Status</h2>
+            <div class="sub">RM_NODES: <code id="rmNodesLabel" style="font-family:var(--mono)">...</code></div>
+          </div>
+          <span class="badge info" id="runStateBadge">Idle</span>
+        </div>
+
+        <div class="topo-wrap">
+          <svg class="mesh-svg" viewBox="0 0 240 185" aria-label="3-node cloud mesh topology">
+            <line id="link-1-2" x1="120" y1="36" x2="48" y2="146" stroke="var(--border)" stroke-width="2.5" stroke-dasharray="5 4" />
+            <line id="link-1-3" x1="120" y1="36" x2="192" y2="146" stroke="var(--border)" stroke-width="2.5" stroke-dasharray="5 4" />
+            <line id="link-2-3" x1="48" y1="146" x2="192" y2="146" stroke="var(--border)" stroke-width="2.5" stroke-dasharray="5 4" />
+            <g id="svg-n1" transform="translate(120,36)">
+              <circle r="24" fill="var(--surface-2)" stroke="var(--border)" stroke-width="3" />
+              <text text-anchor="middle" dy="4" fill="var(--text)" font-size="12" font-weight="700">N1</text>
+            </g>
+            <g id="svg-n2" transform="translate(48,146)">
+              <circle r="24" fill="var(--surface-2)" stroke="var(--border)" stroke-width="3" />
+              <text text-anchor="middle" dy="4" fill="var(--text)" font-size="12" font-weight="700">N2</text>
+            </g>
+            <g id="svg-n3" transform="translate(192,146)">
+              <circle r="24" fill="var(--surface-2)" stroke="var(--border)" stroke-width="3" />
+              <text text-anchor="middle" dy="4" fill="var(--text)" font-size="12" font-weight="700">N3</text>
+            </g>
+          </svg>
+
+          <div class="node-list" id="nodeList"></div>
+        </div>
+
+        <div class="controls-row">
+          <label>Policy:
+            <select id="policySel">
+              <option value="weighted">weighted (default)</option>
+              <option value="cpu_only">cpu_only</option>
+              <option value="queue_only">queue_only</option>
+            </select>
+          </label>
+          <label>
+            <input type="checkbox" id="failInjectChk" />
+            Auto Failure Injection
+          </label>
+          <label>Period(s): <input type="number" id="failPeriodIn" value="10" min="4" max="60" style="width:58px" /></label>
+          <label>Max Mute(s): <input type="number" id="failMaxIn" value="4" min="1" max="20" style="width:54px" /></label>
+          <label>CPU Burn: <input type="number" id="workItersIn" value="0" min="0" max="50000" step="1000" style="width:74px" /></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Required Phase 1 &amp; Phase 2 Demo Scenarios</h2>
+            <div class="sub">Click any scenario to run live against the active 3-node cluster</div>
+          </div>
+          <button id="runAllTestsBtn">Run 75 Unit Tests</button>
+        </div>
+        <div class="scenarios-grid" id="scenariosGrid"></div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: Metrics + Terminal + Event Feed -->
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Live Run Metrics &amp; Load Balance</h2>
+            <div class="sub" id="lastScenarioSub">Run any scenario to inspect latency, convergence &amp; win-share</div>
+          </div>
+          <span class="badge info" id="lastStatusBadge">—</span>
+        </div>
+
+        <div class="metrics-strip" id="kpiStrip">
+          <div class="kpi"><div class="k">Duration</div><div class="v" id="kpiDur">—</div></div>
+          <div class="kpi"><div class="k">Throughput</div><div class="v" id="kpiRps">—</div></div>
+          <div class="kpi"><div class="k">P95 Latency</div><div class="v" id="kpiP95">—</div></div>
+          <div class="kpi"><div class="k">Outcome</div><div class="v" id="kpiOut">—</div></div>
+        </div>
+
+        <div id="winShareWrap" style="display:none;">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;">Election Win-Share Across Cloud Peers</div>
+          <div class="bars" id="winShareBars"></div>
+        </div>
+
+        <pre class="terminal" id="termOut">Ready. Click "Start 3-Node Cloud" or any scenario card on the left.</pre>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Cluster Event Feed</h2>
+            <div class="sub">Pairing, failover, sync &amp; scenario audit trail</div>
+          </div>
+        </div>
+        <div class="event-list" id="eventList"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Native Modal Dialog: Connect PCs via Code -->
+  <dialog id="pairDialog">
+    <div class="card-head" style="margin-bottom:8px;">
+      <div>
+        <h2>Connect PCs with Cluster Code</h2>
+        <div class="sub">Zero manual IP editing — share this code with Node 2, Node 3, or Client PCs</div>
+      </div>
+      <button id="closePairBtn" aria-label="Close">✕</button>
+    </div>
+
+    <div class="pair-box">
+      <div style="font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:0.6px;">Cluster Pairing Code</div>
+      <div class="pair-code" id="dlgPairCode">...</div>
+      <div style="margin-top:8px;display:flex;justify-content:center;gap:8px;">
+        <button class="primary" id="copyCodeBtn">Copy Code</button>
+        <button id="copyJoinCmdBtn">Copy Node-2 Join Command</button>
+      </div>
+    </div>
+
+    <div style="font-size:12.5px;color:var(--muted);">
+      On <strong>PC 2</strong> (or PC 3), run this single command — it decodes this Host's IP, pairs automatically, and launches the Rust node with the synced <code>RM_NODES</code>:
+    </div>
+    <div class="cmd-box" id="dlgJoinCmd">python3 gui/dashboard.py --join ... --node-id 2</div>
+
+    <details style="margin-top:12px;">
+      <summary style="cursor:pointer;font-size:12.5px;font-weight:600;">Or manually set PC IPs (Lab Override)</summary>
+      <div class="form-grid" id="topoForm">
+        <label>Node 1 IP <input type="text" id="n1Host" value="127.0.0.1" /></label>
+        <label>Node 1 Port <input type="number" id="n1Port" value="7001" /></label>
+        <label>Node 2 IP <input type="text" id="n2Host" value="127.0.0.1" /></label>
+        <label>Node 2 Port <input type="number" id="n2Port" value="7002" /></label>
+        <label>Node 3 IP <input type="text" id="n3Host" value="127.0.0.1" /></label>
+        <label>Node 3 Port <input type="number" id="n3Port" value="7003" /></label>
+      </div>
+      <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+        <button class="primary" id="saveTopoBtn">Save Topology</button>
+      </div>
+    </details>
+  </dialog>
+
+  <script>
+    const SCENARIOS = [
+      { id: "e2e", tag: "P1 + P2", title: "Full End-to-End Flow", desc: "Discovery → Cloud Plan → P2P Hop + Dedup → Paxos Lease + 3-Node Convergence → Offline Reconcile" },
+      { id: "client", tag: "Phase 1", title: "Normal Cloud & Load Balance", desc: "60 concurrent incident requests across 3 nodes; reports p95/p99 latency, RPS & election win-share" },
+      { id: "discover", tag: "Phase 2", title: "Peer Discovery & Presence", desc: "Registers 12 simulated campus users & queries replicated directory by zone and capability" },
+      { id: "p2p-demo", tag: "Phase 2", title: "P2P Dissemination (A–G)", desc: "Zone filtering, stale protection, duplicate suppression, hop limits & 120-msg scale benchmark" },
+      { id: "offline", tag: "Phase 2", title: "Offline Queue & Reconcile", desc: "Disconnects client, supersedes stale update, queues speculative claims & reconciles on reconnect" },
+      { id: "conflict", tag: "Phase 2", title: "Concurrent Lease Conflict", desc: "Two clients race for one resource via different nodes; Paxos elects 1 winner & checks all 3 nodes" },
+      { id: "lease-scenario", tag: "Phase 2", title: "Stale-View Conflict (v7 vs v8)", desc: "Offline client claims from v7 while online client advances to v8; logs visible conflict & verifies convergence" },
+      { id: "lease-bench", tag: "Stress", title: "Paxos Lease Benchmark", desc: "Measures Paxos resource-lease throughput and latency across the live 3-node cluster" },
+    ];
+
+    let latestState = null;
+
+    function el(id) { return document.getElementById(id); }
+
+    async function api(path, body) {
+      const opts = body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {};
+      const r = await fetch(path, opts);
+      return r.json();
+    }
+
+    function renderScenarios(state) {
+      const grid = el("scenariosGrid");
+      const busy = state?.active_run?.status === "running";
+      grid.innerHTML = "";
+      for (const s of SCENARIOS) {
+        const res = state?.scenario_results?.[s.id];
+        const statusHtml = res
+          ? `<span class="badge ${res.status}">${res.status}</span>`
+          : `<span class="scenario-tag">${s.tag}</span>`;
+        const statText = res ? `${res.duration_ms} ms` : "Not run";
+
+        const card = document.createElement("div");
+        card.className = "scenario-card";
+        card.innerHTML = `
+          <div>
+            <div class="scenario-top">
+              <h3>${s.title}</h3>
+              ${statusHtml}
+            </div>
+            <p>${s.desc}</p>
+          </div>
+          <div class="scenario-foot">
+            <span class="scenario-stat">${statText}</span>
+            <button class="primary" ${busy ? "disabled" : ""} data-run="${s.id}">Run</button>
+          </div>
+        `;
+        card.querySelector("[data-run]").onclick = () => triggerScenario(s.id);
+        grid.appendChild(card);
+      }
+      el("runAllTestsBtn").disabled = busy;
+    }
+
+    function renderNodes(state) {
+      const list = el("nodeList");
+      list.innerHTML = "";
+      const colors = { online: "var(--ok)", paired: "var(--accent)", muted: "var(--warn)", syncing: "var(--warn)", stopped: "var(--err)" };
+      for (const n of state.nodes) {
+        const g = el(`svg-n${n.id}`);
+        if (g) {
+          const c = g.querySelector("circle");
+          c.setAttribute("stroke", colors[n.status] || "var(--border)");
+        }
+        const row = document.createElement("div");
+        row.className = "node-row";
+        row.innerHTML = `
+          <div class="node-meta">
+            <div class="node-title">Node ${n.id} <span class="scenario-tag">${n.mode}</span></div>
+            <div class="node-addr">${n.host}:${n.port}</div>
+            ${n.last_event ? `<div class="node-ev" title="${n.last_event}">${n.last_event}</div>` : ""}
+          </div>
+          <span class="badge ${n.status}">${n.status}</span>
+        `;
+        list.appendChild(row);
+      }
+      // Color mesh links based on online status
+      const online = (id) => ["online", "paired", "syncing"].includes(state.nodes[id - 1]?.status);
+      for (const [a, b] of [[1, 2], [1, 3], [2, 3]]) {
+        const line = el(`link-${a}-${b}`);
+        if (line) {
+          const active = online(a) && online(b);
+          line.setAttribute("stroke", active ? "var(--ok)" : "var(--border)");
+          line.setAttribute("stroke-dasharray", active ? "none" : "5 4");
+        }
+      }
+    }
+
+    function renderRunPanel(state) {
+      const run = state.active_run;
+      const badge = el("runStateBadge");
+      if (!run) {
+        badge.className = "badge info";
+        badge.textContent = "Idle";
+        return;
+      }
+      badge.className = `badge ${run.status}`;
+      badge.textContent = run.status === "running" ? `Running ${run.scenario}...` : `${run.scenario}: ${run.status}`;
+
+      el("lastScenarioSub").textContent = `Scenario: ${run.scenario} · Started ${run.started_at}`;
+      el("lastStatusBadge").className = `badge ${run.status}`;
+      el("lastStatusBadge").textContent = run.status;
+      el("kpiDur").textContent = run.duration_ms ? `${run.duration_ms}ms` : "...";
+
+      const m = run.metrics || {};
+      el("kpiRps").textContent = m.throughput_rps ? `${m.throughput_rps.toFixed(1)}/s` : (m.delivery_rate ? `${(m.delivery_rate * 100).toFixed(0)}% deliv` : "—");
+      el("kpiP95").textContent = m.p95_ms ? `${m.p95_ms.toFixed(1)}ms` : (m.reconcile_ms ? `${m.reconcile_ms.toFixed(1)}ms` : (m.max_p95_latency_ms ? `${m.max_p95_latency_ms}ms` : "—"));
+      el("kpiOut").textContent = m.tests_passed ? `${m.tests_passed}/${m.tests_passed + m.tests_failed}` : (m.succeeded ? `${m.succeeded}/${m.submitted}` : (run.status === "passed" ? "PASS" : run.status === "failed" ? "FAIL" : "..."));
+
+      if (m.per_node && Object.keys(m.per_node).length > 0) {
+        el("winShareWrap").style.display = "block";
+        const total = Object.values(m.per_node).reduce((a, b) => a + b, 0) || 1;
+        el("winShareBars").innerHTML = [1, 2, 3].map((nid) => {
+          const cnt = m.per_node[String(nid)] || 0;
+          const pct = Math.round((cnt / total) * 100);
+          return `<div class="bar-row"><span>Node ${nid}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><span>${pct}%</span></div>`;
+        }).join("");
+      } else {
+        el("winShareWrap").style.display = "none";
+      }
+
+      el("termOut").textContent = run.output || (run.status === "running" ? "Running scenario..." : "(no output)");
+    }
+
+    function renderEvents(state) {
+      const box = el("eventList");
+      box.innerHTML = [...state.events].reverse().map((e) => `
+        <div class="ev-item">
+          <span class="ev-ts">${e.ts}</span>
+          <span class="badge ${e.level}" style="text-align:center;">${e.kind}</span>
+          <span><strong>${e.source}</strong> · ${e.message}</span>
+        </div>
+      `).join("");
+    }
+
+    async function refresh() {
+      try {
+        const state = await api("/api/state");
+        latestState = state;
+        el("hdrPairCode").textContent = state.pair_code;
+        el("dlgPairCode").textContent = state.pair_code;
+        el("dlgJoinCmd").textContent = `python3 gui/dashboard.py --join ${state.pair_code} --node-id 2`;
+        el("rmNodesLabel").textContent = state.rm_nodes;
+        renderNodes(state);
+        renderScenarios(state);
+        renderRunPanel(state);
+        renderEvents(state);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function triggerScenario(id) {
+      await api("/api/run", { scenario: id });
+      refresh();
+    }
+
+    el("startLocalBtn").onclick = async () => {
+      await api("/api/cluster/start", {
+        settings: {
+          policy: el("policySel").value,
+          fail_inject: el("failInjectChk").checked,
+          fail_period_s: Number(el("failPeriodIn").value),
+          fail_max_s: Number(el("failMaxIn").value),
+          work_iters: Number(el("workItersIn").value),
+        }
+      });
+      refresh();
+    };
+    el("stopLocalBtn").onclick = async () => { await api("/api/cluster/stop", {}); refresh(); };
+    el("runAllTestsBtn").onclick = () => triggerScenario("cargo-test");
+
+    // Native <dialog> modal controls
+    const dlg = el("pairDialog");
+    el("openPairBtn").onclick = () => {
+      if (latestState) {
+        latestState.nodes.forEach((n) => {
+          el(`n${n.id}Host`).value = n.host;
+          el(`n${n.id}Port`).value = n.port;
+        });
+      }
+      dlg.showModal();
+    };
+    el("closePairBtn").onclick = () => dlg.close();
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+
+    el("copyCodeBtn").onclick = async () => {
+      await navigator.clipboard.writeText(el("dlgPairCode").textContent);
+      el("copyCodeBtn").textContent = "Copied!";
+      setTimeout(() => (el("copyCodeBtn").textContent = "Copy Code"), 1500);
+    };
+    el("copyJoinCmdBtn").onclick = async () => {
+      await navigator.clipboard.writeText(el("dlgJoinCmd").textContent);
+      el("copyJoinCmdBtn").textContent = "Copied!";
+      setTimeout(() => (el("copyJoinCmdBtn").textContent = "Copy Node-2 Join Command"), 1500);
+    };
+    el("saveTopoBtn").onclick = async () => {
+      await api("/api/cluster/topology", {
+        nodes: [1, 2, 3].map((id) => ({
+          id,
+          host: el(`n${id}Host`).value,
+          port: Number(el(`n${id}Port`).value),
+        }))
+      });
+      dlg.close();
+      refresh();
+    };
+
+    refresh();
+    setInterval(refresh, 1500);
+  </script>
+</body>
+</html>
