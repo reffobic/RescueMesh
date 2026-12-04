@@ -28,6 +28,7 @@ RM_NODES=... cargo run -- client
 Resources are claimed through fenced, time-limited leases. The three nodes agree on each change with one Paxos instance per resource version, so two clients can never both hold the same resource. See [`docs/LEASES.md`](docs/LEASES.md); for the offline rules, see [`docs/PHASE2_OFFLINE_POLICY.md`](docs/PHASE2_OFFLINE_POLICY.md).
 
 ```bash
+cargo run -- lease-scenario             # B works from version 7 while A moves R to 8; conflict detected and logged
 cargo run -- conflict                   # two clients claim one resource at the same instant
 cargo run -- lease-demo                 # offline claim -> Conflict, fencing tokens, all nodes agree
 cargo run -- lease claim pump-7 30000   # claim | renew R TOKEN | release R TOKEN | use R TOKEN | query R

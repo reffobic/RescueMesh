@@ -259,6 +259,7 @@ mod tests {
             action: LeaseAction::Claim,
             lease_ms: 60_000,
             token: 0,
+            based_on_version: None,
         };
         let q = OfflineQueue::new(8, 60_000);
         q.push_speculative_claim(claim("op1"));

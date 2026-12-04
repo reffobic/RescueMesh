@@ -85,6 +85,12 @@ pub struct LeaseOp {
     pub lease_ms: u64,
     /// Renew/Release/Use: the fencing token the holder was granted. Ignored for Claim.
     pub token: u64,
+    /// The lease version the client last saw when it made this op (set for offline claims).
+    /// Logged next to the current version so a conflict shows how stale the client's view was.
+    /// It does not affect the decision: that always uses the majority's current state, because
+    /// a changed version alone is not a conflict (the resource may have been released since).
+    #[serde(default)]
+    pub based_on_version: Option<u64>,
 }
 
 /// The replicated state of one resource. Released and expired leases stay as records so that
@@ -421,9 +427,13 @@ impl Node {
         if result.status != LeaseStatus::Pending {
             self.leases.done.lock().unwrap().insert(op.op_id.clone(), result.clone());
         }
-        // CSV for the experiment scripts: outcome, conflict kind, Paxos rounds, latency.
+        let version = result.lease.as_ref().map_or(0, |l| l.version);
+        let holder = result.lease.as_ref().map_or("", |l| l.holder_id.as_str());
+        let based_on = op.based_on_version.map_or("-".to_string(), |v| v.to_string());
+        // CSV for the experiment scripts: outcome, conflict kind, Paxos rounds, latency, the
+        // resulting version, and the version the client's request was based on (if it said).
         println!(
-            "LEASE,{},{},{},{:?},{:?},{},{},{},{}",
+            "LEASE,{},{},{},{:?},{:?},{},{},{},{},{},{}",
             self.id,
             op.op_id,
             op.resource_id,
@@ -432,8 +442,22 @@ impl Node {
             if result.kind.is_empty() { "none" } else { &result.kind },
             rounds,
             started.elapsed().as_micros(),
-            result.lease.as_ref().map_or("", |l| l.holder_id.as_str()),
+            holder,
+            version,
+            based_on,
         );
+        if result.status == LeaseStatus::Rejected && result.kind != "invalid" {
+            // One line per detected conflict: its type, and whether the client's view was stale.
+            let view = match op.based_on_version {
+                Some(v) if v < version => format!("stale(client_saw_v{v},current_v{version})"),
+                Some(_) => "current".to_string(),
+                None => "unknown".to_string(),
+            };
+            println!(
+                "LEASE_CONFLICT,{},{},{},{:?},type={},view={},holder={},version={}",
+                self.id, op.op_id, op.resource_id, op.action, result.kind, view, holder, version
+            );
+        }
         result
     }
 
@@ -672,6 +696,7 @@ impl Node {
                 action: LeaseAction::Claim,
                 lease_ms,
                 token: 0,
+                based_on_version: None,
             };
             let r = self.propose_lease(op).await;
             println!("LEASE_ASSIGN,{},{},{},{:?}", self.id, req.incident_id, resource, r.status);
@@ -712,6 +737,7 @@ mod tests {
             action,
             lease_ms: if matches!(action, LeaseAction::Release | LeaseAction::Use) { 0 } else { 1_000 },
             token,
+            based_on_version: None,
         }
     }
 
@@ -800,6 +826,7 @@ mod tests {
             action: LeaseAction::Claim,
             lease_ms: 60_000,
             token: 0,
+            based_on_version: None,
         }
     }
 
@@ -948,6 +975,7 @@ mod tests {
                             action: if rng.below(2) == 0 { LeaseAction::Renew } else { LeaseAction::Release },
                             lease_ms: 300,
                             token: *token,
+                            based_on_version: None,
                         },
                         _ => LeaseOp {
                             op_id: format!("{holder}-{i}"),
@@ -956,6 +984,7 @@ mod tests {
                             action: LeaseAction::Claim,
                             lease_ms: 100 + rng.below(400) as u64,
                             token: 0,
+                            based_on_version: None,
                         },
                     };
                     let r = node.propose_lease(op.clone()).await;
@@ -1088,6 +1117,7 @@ mod tests {
             action: LeaseAction::Use,
             lease_ms: 0,
             token,
+            based_on_version: None,
         };
         let r = nodes[2].propose_lease(use_op("ua", "A", a.token)).await;
         assert_eq!((r.status, r.kind.as_str()), (LeaseStatus::Rejected, "stale_token"));
@@ -1163,5 +1193,48 @@ mod tests {
         assert!(states.contains(&("o3", LocalState::Conflict)), "{states:?}");
         assert!(states.contains(&("o4", LocalState::Expired)), "{states:?}");
         assert!(nodes.iter().all(|n| n.leases.committed("o4").is_none()), "an obsolete claim must not reach the cloud");
+    }
+
+    #[tokio::test]
+    async fn versioned_conflict_scenario_b_works_from_version_7_while_a_moves_r_to_8() {
+        use crate::lease_client::LocalState;
+        let nodes = cluster(3).await;
+        // History that ends at version 7, free: claim (v1), five renewals (v2-v6), release (v7).
+        let x = nodes[0].propose_lease(claim("x0", "X", "R")).await.lease.unwrap();
+        for i in 1..=5 {
+            let mut renew = claim(&format!("x{i}"), "X", "R");
+            renew.action = LeaseAction::Renew;
+            renew.token = x.token;
+            assert_eq!(nodes[i % 3].propose_lease(renew).await.status, LeaseStatus::Confirmed);
+        }
+        let mut release = claim("x-rel", "X", "R");
+        release.action = LeaseAction::Release;
+        release.token = x.token;
+        assert_eq!(nodes[0].propose_lease(release).await.lease.unwrap().version, 7);
+
+        // B reads version 7, then disconnects. A claims online: version 7 -> 8.
+        let mut b = agent(&nodes, "B", true);
+        assert_eq!(b.refresh("R").await.unwrap().version, 7);
+        b.online = false;
+        let mut a = agent(&nodes, "A", true);
+        let ac = a.claim("R", 60_000).await;
+        assert_eq!(ac.state, LocalState::Confirmed);
+        assert_eq!(ac.reply.as_ref().unwrap().lease.as_ref().unwrap().version, 8);
+
+        // B, still working from version 7, claims offline: speculative and labeled as such.
+        let bc = b.claim("R", 60_000).await;
+        assert_eq!((bc.state, bc.op.based_on_version), (LocalState::Speculative, Some(7)));
+        assert!(bc.describe().contains("not confirmed (based on version 7)"), "{}", bc.describe());
+
+        // B reconnects: detected as a conflict of type "held" against version 8, resolved in A's favour.
+        b.reconnect().await;
+        let bc = &b.claims[0];
+        let reply = bc.reply.as_ref().unwrap();
+        assert_eq!((bc.state, reply.status, reply.kind.as_str()), (LocalState::Conflict, LeaseStatus::Rejected, "held"));
+        let current = reply.lease.as_ref().unwrap();
+        assert_eq!((current.version, current.holder_id.as_str()), (8, "A"));
+        let fin = converged(&nodes, "R").await;
+        assert_eq!((fin.version, fin.holder_id.as_str()), (8, "A"));
+        assert!(!fin.applied(&bc.op.op_id), "B's claim must not enter the committed history");
     }
 }

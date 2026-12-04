@@ -90,10 +90,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             lease_client::run_cli(&args).await?;
         }
         "lease-demo" => lease_client::run_demo().await?,
+        "lease-scenario" => lease_client::run_scenario().await?,
         "lease-bench" => lease_client::run_bench().await?,
         _ => {
             return Err(
-                "usage: rescue_mesh [node|client|discover|p2p|conflict|offline|e2e|lease|lease-demo|lease-bench|p2p-demo [all|A..G]]"
+                "usage: rescue_mesh [node|client|discover|p2p|conflict|offline|e2e|lease|lease-demo|lease-scenario|lease-bench|p2p-demo [all|A..G]]"
                     .into(),
             )
         }

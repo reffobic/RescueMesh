@@ -41,6 +41,7 @@ impl LeaseClient {
             action,
             lease_ms,
             token,
+            based_on_version: None,
         }
     }
 
@@ -166,6 +167,10 @@ impl LocalClaim {
                 "{} {:?}: held by {} (token {}) until {}",
                 self.op.resource_id, self.state, l.holder_id, l.token, l.expires_at_ms
             ),
+            (LocalState::Speculative, _) => match self.op.based_on_version {
+                Some(v) => format!("{} Speculative, not confirmed (based on version {v})", self.op.resource_id),
+                None => format!("{} Speculative, not confirmed", self.op.resource_id),
+            },
             _ => format!("{} {:?}", self.op.resource_id, self.state),
         };
         match &self.note {
@@ -192,17 +197,32 @@ impl LeaseAgent {
     /// Record the lease carried by a cloud reply, keeping only the newest version per resource.
     pub fn remember(&mut self, reply: &LeaseReply) {
         if let Some(l) = &reply.lease {
-            let newer = self.known.get(&l.resource_id).map_or(true, |k| l.version > k.version);
-            if newer {
-                self.known.insert(l.resource_id.clone(), l.clone());
+            self.remember_lease(l);
+        }
+    }
+
+    fn remember_lease(&mut self, l: &Lease) {
+        let newer = self.known.get(&l.resource_id).map_or(true, |k| l.version > k.version);
+        if newer {
+            self.known.insert(l.resource_id.clone(), l.clone());
+        }
+    }
+
+    /// While online: read every node's committed lease on `resource` and remember the newest.
+    pub async fn refresh(&mut self, resource: &str) -> Option<Lease> {
+        for (_, lease) in self.client.query_all(resource).await {
+            if let Some(l) = lease {
+                self.remember_lease(&l);
             }
         }
+        self.known.get(resource).cloned()
     }
 
     /// Claim `resource`. Offline, the claim is only recorded as Speculative; if this client last
     /// saw another holder's active lease on it, the claim carries that warning.
     pub async fn claim(&mut self, resource: &str, lease_ms: u64) -> &LocalClaim {
-        let op = self.client.op(LeaseAction::Claim, resource, lease_ms, 0);
+        let mut op = self.client.op(LeaseAction::Claim, resource, lease_ms, 0);
+        op.based_on_version = self.known.get(resource).map(|l| l.version);
         let note = self
             .known
             .get(resource)
@@ -261,15 +281,21 @@ pub async fn reconcile_claim(client: &LeaseClient, op: &LeaseOp, made_at_ms: u64
         };
         (state, Some(r))
     };
-    // CSV: offline age of the claim and how long reconciling it took.
+    // CSV: outcome, offline age of the claim, time to reconcile it, the version the claim was
+    // based on, the cloud's current version and holder, and the conflict type if any.
+    let lease = reply.as_ref().and_then(|r| r.lease.as_ref());
     println!(
-        "LEASE_RECONCILE,{},{},{},{:?},{},{}",
+        "LEASE_RECONCILE,{},{},{},{:?},{},{},based_on={},cloud_version={},holder={},type={}",
         client.client_id,
         op.op_id,
         op.resource_id,
         state,
         age_ms,
-        started.elapsed().as_millis()
+        started.elapsed().as_millis(),
+        op.based_on_version.map_or("-".into(), |v| v.to_string()),
+        lease.map_or("-".into(), |l| l.version.to_string()),
+        lease.map_or("-", |l| l.holder_id.as_str()),
+        reply.as_ref().map_or("-", |r| if r.kind.is_empty() { "none" } else { r.kind.as_str() }),
     );
     (state, reply)
 }
@@ -372,6 +398,93 @@ pub async fn run_demo() -> Result<(), String> {
     println!("   B uses with old token {b_token}: {:?} [{}] {}", r.status, r.kind, r.reason);
     let r = a.client.call(&a.client.op(LeaseAction::Use, &pump, 0, a_token)).await;
     println!("   A uses with token {a_token}: {:?} {}", r.status, r.reason);
+    Ok(())
+}
+
+/// Required scenario "Conflicting claim", versioned: B works from a stale view (version 7) while
+/// A's claim moves resource R to version 8; B reconnects and the conflict is detected, typed,
+/// logged and resolved. Returns an error if any step does not behave as the policy says.
+pub async fn run_scenario() -> Result<(), String> {
+    let nodes = nodes_from_env()?;
+    let r = format!("R-{}", now_ms());
+    let lease_ms = 60_000;
+
+    println!("\n== Setup: give {r} a history that ends at version 7, free");
+    let x = LeaseClient::new("setup-X", nodes.clone());
+    let first = x.call(&x.op(LeaseAction::Claim, &r, lease_ms, 0)).await;
+    let token = first.lease.as_ref().ok_or_else(|| format!("setup claim failed: {first:?}"))?.token;
+    for _ in 0..5 {
+        x.call(&x.op(LeaseAction::Renew, &r, lease_ms, token)).await;
+    }
+    let released = x.call(&x.op(LeaseAction::Release, &r, 0, token)).await;
+    let v7 = released.lease.as_ref().map_or(0, |l| l.version);
+    if v7 != 7 {
+        return Err(format!("setup should leave {r} at version 7, got {released:?}"));
+    }
+    println!("   {r}: version {v7}, released by setup-X (token {token}), free");
+
+    println!("\n== 1. B reads {r} while online, then is disconnected (or delayed)");
+    let mut b = LeaseAgent::new(LeaseClient::new("client-B", nodes.clone()), true);
+    let seen = b.refresh(&r).await.ok_or("B could not read the resource")?;
+    println!("   B last saw: version {}, {}", seen.version, if seen.active(now_ms()) { "held" } else { "free" });
+    b.online = false;
+
+    println!("\n== 2. A claims {r} online");
+    let mut a = LeaseAgent::new(LeaseClient::new("client-A", nodes.clone()), true);
+    let ac = a.claim(&r, lease_ms).await;
+    let a_lease = ac.reply.as_ref().and_then(|rep| rep.lease.clone()).filter(|_| ac.state == LocalState::Confirmed);
+    let a_lease = a_lease.ok_or_else(|| format!("A's claim should be confirmed: {:?}", ac.reply))?;
+    println!(
+        "   A: CONFIRMED by a majority (via node {}): version {} -> {}, holder {}, token {}",
+        ac.reply.as_ref().map_or(0, |rep| rep.node_id),
+        seen.version,
+        a_lease.version,
+        a_lease.holder_id,
+        a_lease.token
+    );
+
+    println!("\n== 3. B, still working from version {}, claims {r} while offline", seen.version);
+    println!("   B: {}", b.claim(&r, lease_ms).await.describe());
+
+    println!("\n== 4. B reconnects; its claim is sent with its original op_id");
+    b.reconnect().await;
+    let bc = &b.claims[0];
+    let reply = bc.reply.as_ref().ok_or("B got no answer")?;
+    let current = reply.lease.as_ref().ok_or("the cloud's answer carries no lease")?;
+    let based = bc.op.based_on_version.unwrap_or(0);
+    println!("   compared:  B's claim was based on version {based}; the majority's committed state is version {}", current.version);
+    println!(
+        "   detected:  node {} ran a Paxos prepare round for version {} and found {} holding an active lease (token {}, until {})",
+        reply.node_id,
+        current.version + 1,
+        current.holder_id,
+        current.token,
+        current.expires_at_ms
+    );
+    println!("   type:      {} (B's view was stale: version {based} < {})", reply.kind, current.version);
+    println!("   logged:    node {} printed a LEASE_CONFLICT line with this type; the client printed the LEASE_RECONCILE line above", reply.node_id);
+    println!("   outcome:   resolved automatically by the rule \"first claim to reach a majority wins\"; A keeps {r}, and nothing contradictory was stored");
+    println!("   B's claim is now in the visible reconciliation state: {}", bc.describe());
+
+    println!("\n== 5. Every cloud node holds the same lease");
+    sleep(Duration::from_millis(100)).await;
+    for (node, lease) in a.client.query_all(&r).await {
+        let l = lease.ok_or_else(|| format!("node {node} has no lease for {r}"))?;
+        println!("   node {node}: version {}, holder {}, token {}", l.version, l.holder_id, l.token);
+        if (l.version, l.holder_id.as_str()) != (a_lease.version, a_lease.holder_id.as_str()) {
+            return Err(format!("node {node} disagrees: {l:?}"));
+        }
+    }
+
+    let ok = bc.state == LocalState::Conflict
+        && reply.kind == "held"
+        && based == 7
+        && current.version == 8
+        && current.holder_id == "client-A";
+    if !ok {
+        return Err(format!("unexpected outcome: state {:?}, reply {reply:?}", bc.state));
+    }
+    println!("\nSCENARIO,OK");
     Ok(())
 }
 
