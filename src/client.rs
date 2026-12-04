@@ -473,6 +473,23 @@ pub fn advertise_endpoint(sock: &UdpSocket) -> Result<String, String> {
     Ok(format!("{host}:{}", local.port()))
 }
 
+async fn recv_peer_msg(sock: &UdpSocket, timeout: Duration) -> Option<PeerMessage> {
+    let deadline = Instant::now() + timeout;
+    let mut buf = vec![0u8; 65535];
+    loop {
+        let rem = deadline.saturating_duration_since(Instant::now());
+        if rem.is_zero() {
+            return None;
+        }
+        let Ok(Ok((n, _))) = tokio::time::timeout(rem, sock.recv_from(&mut buf)).await else {
+            return None;
+        };
+        if let Ok(Msg::Peer { msg }) = serde_json::from_slice::<Msg>(&buf[..n]) {
+            return Some(msg);
+        }
+    }
+}
+
 pub async fn send_peer(sock: &UdpSocket, to: SocketAddr, msg: &PeerMessage) -> Result<(), String> {
     let wire = Msg::Peer { msg: msg.clone() };
     let bytes = serde_json::to_vec(&wire).map_err(|e| e.to_string())?;
@@ -978,17 +995,14 @@ pub async fn run_offline_demo() -> Result<(), String> {
     let bob_rx = {
         let s = Arc::clone(&bob);
         tokio::spawn(async move {
-            let mut buf = vec![0u8; 65535];
-            if let Ok(Ok((n, _))) =
-                tokio::time::timeout(timeout, s.recv_from(&mut buf)).await
-            {
-                if let Ok(Msg::Peer { msg }) = serde_json::from_slice::<Msg>(&buf[..n]) {
-                    println!(
-                        "OFFLINE_DEMO,P2P_REPLAY,bob_got={},hop={}",
-                        msg.msg_id, msg.hop
-                    );
-                }
+            if let Some(msg) = recv_peer_msg(s.as_ref(), timeout).await {
+                println!(
+                    "OFFLINE_DEMO,P2P_REPLAY,bob_got={},hop={}",
+                    msg.msg_id, msg.hop
+                );
+                return Ok(msg.msg_id);
             }
+            Err::<String, String>("bob did not receive replayed P2P summary".into())
         })
     };
 
@@ -1035,74 +1049,109 @@ pub async fn run_offline_demo() -> Result<(), String> {
     }
     let reconcile_ms = t0.elapsed().as_secs_f64() * 1000.0;
     println!("OFFLINE_DEMO,RECONCILE_MS={:.3}", reconcile_ms);
-    let _ = bob_rx.await;
+    bob_rx.await.map_err(|e| e.to_string())??;
     println!("OFFLINE_DEMO,OK");
     Ok(())
 }
 
-/// Incident → plan → discovery → P2P assign notice.
+/// Full Phase 1 + Phase 2 end-to-end flow:
+/// Presence register & discovery -> Phase 1 cloud plan -> direct P2P dissemination
+/// (with duplicate suppression + bounded multi-hop forwarding) -> Paxos resource lease
+/// + 3-node convergence check -> offline disconnect, speculative claim & reconciliation.
 pub async fn run_e2e_demo() -> Result<(), String> {
     let nodes = cloud_nodes()?;
     let timeout = Duration::from_millis(env_u64("RM_CLIENT_TIMEOUT_MS", 8000)?);
     let lease_ms = env_u64("RM_PRESENCE_LEASE_MS", 30_000)?;
-    let sock = bind_client_socket().await?;
-    let peer = Arc::new(bind_client_socket().await?);
+    let alice_sock = Arc::new(bind_client_socket().await?);
+    let bob_sock = Arc::new(bind_client_socket().await?);
+    let charlie_sock = Arc::new(bind_client_socket().await?);
     let base = now_ms();
+
     let alice = PresenceRecord {
         user_id: format!("alice-e2e-{base}"),
         role: PresenceRole::VolunteerResponder,
         zone: 0,
-        capabilities: vec![Capability::Medical],
+        capabilities: vec![Capability::Medical, Capability::Logistics],
         resources: vec![],
-        endpoint: advertise_endpoint(&sock)?,
+        endpoint: advertise_endpoint(alice_sock.as_ref())?,
         lease_until_ms: base + lease_ms,
         version: 1,
         op_id: format!("reg-alice-e2e-{base}"),
     };
     let bob = PresenceRecord {
         user_id: format!("bob-e2e-{base}"),
-        role: PresenceRole::CampusClient,
+        role: PresenceRole::VolunteerResponder,
         zone: 0,
-        capabilities: vec![Capability::Medical],
+        capabilities: vec![Capability::Medical, Capability::Logistics],
         resources: vec![],
-        endpoint: advertise_endpoint(peer.as_ref())?,
+        endpoint: advertise_endpoint(bob_sock.as_ref())?,
         lease_until_ms: base + lease_ms,
         version: 1,
         op_id: format!("reg-bob-e2e-{base}"),
     };
-    let st_a = register_presence(&sock, &nodes, &alice, timeout).await?;
-    let st_b = register_presence(peer.as_ref(), &nodes, &bob, timeout).await?;
-    println!("E2E_DEMO,REGISTER,alice={st_a:?},bob={st_b:?}");
-    if st_a != PresenceStatus::Ok || st_b != PresenceStatus::Ok {
-        return Err(format!("e2e presence register failed: {st_a:?}/{st_b:?}"));
+    let charlie = PresenceRecord {
+        user_id: format!("charlie-e2e-{base}"),
+        role: PresenceRole::CampusClient,
+        zone: 0,
+        capabilities: vec![Capability::Medical],
+        resources: vec![],
+        endpoint: advertise_endpoint(charlie_sock.as_ref())?,
+        lease_until_ms: base + lease_ms,
+        version: 1,
+        op_id: format!("reg-charlie-e2e-{base}"),
+    };
+
+    // 1. Replicated Presence Registration & Discovery
+    let st_a = register_presence(alice_sock.as_ref(), &nodes, &alice, timeout).await?;
+    let st_b = register_presence(bob_sock.as_ref(), &nodes, &bob, timeout).await?;
+    let st_c = register_presence(charlie_sock.as_ref(), &nodes, &charlie, timeout).await?;
+    println!("E2E_DEMO,REGISTER,alice={st_a:?},bob={st_b:?},charlie={st_c:?}");
+    if st_a != PresenceStatus::Ok || st_b != PresenceStatus::Ok || st_c != PresenceStatus::Ok {
+        return Err(format!(
+            "e2e presence register failed: {st_a:?}/{st_b:?}/{st_c:?}"
+        ));
     }
 
+    let peers = discovery_query(alice_sock.as_ref(), &nodes, DiscoveryFilter::Zone(0), timeout).await?;
+    let bob_ep = peers
+        .iter()
+        .find(|p| p.user_id == bob.user_id)
+        .map(|p| p.endpoint.clone())
+        .ok_or("bob not found in zone 0 discovery result")?;
+    let charlie_ep = peers
+        .iter()
+        .find(|p| p.user_id == charlie.user_id)
+        .map(|p| p.endpoint.clone())
+        .ok_or("charlie not found in zone 0 discovery result")?;
+    println!("E2E_DEMO,DISCOVERY,zone0,count={},bob_ep={bob_ep},charlie_ep={charlie_ep}", peers.len());
+
+    // 2. Phase 1 Cloud Incident Planning (election + quorum replication)
     let req = IncidentRequest {
         request_id: format!("e2e-{base}"),
         incident_id: format!("inc-e2e-{base}"),
         reporter_id: alice.user_id.clone(),
         category: IncidentCategory::MedicalTechnicalAssistance,
         location_zone: 0,
-        severity: 4,
+        severity: 5,
         timestamp_ms: base,
         status: IncidentStatus::Open,
         ttl_secs: 600,
     };
-    let reply_to = sock.local_addr().map_err(|e| e.to_string())?;
+    let reply_to = alice_sock.local_addr().map_err(|e| e.to_string())?;
     let bytes = serde_json::to_vec(&Msg::Request {
         req: req.clone(),
         reply_to,
     })
     .map_err(|e| e.to_string())?;
     for addr in &nodes {
-        let _ = sock.send_to(&bytes, addr).await;
+        let _ = alice_sock.send_to(&bytes, addr).await;
     }
     let mut buf = vec![0u8; 65535];
     let plan = {
         let deadline = Instant::now() + timeout;
         loop {
             let rem = deadline.saturating_duration_since(Instant::now());
-            let Ok(Ok((n, _))) = tokio::time::timeout(rem, sock.recv_from(&mut buf)).await else {
+            let Ok(Ok((n, _))) = tokio::time::timeout(rem, alice_sock.recv_from(&mut buf)).await else {
                 return Err("e2e plan timed out".into());
             };
             if let Ok(Msg::Reply { plan, .. }) = serde_json::from_slice::<Msg>(&buf[..n]) {
@@ -1113,30 +1162,83 @@ pub async fn run_e2e_demo() -> Result<(), String> {
         }
     };
     println!(
-        "E2E_DEMO,PLAN,processed_by={},responders={:?},route={:?}",
-        plan.processed_by_node, plan.assigned_responders, plan.recommended_route
+        "E2E_DEMO,PLAN,processed_by={},responders={:?},resources={:?},route={:?}",
+        plan.processed_by_node,
+        plan.assigned_responders,
+        plan.assigned_resources,
+        plan.recommended_route
     );
 
-    let peers = discovery_query(&sock, &nodes, DiscoveryFilter::Zone(0), timeout).await?;
-    println!("E2E_DEMO,DISCOVERY,zone0,count={}", peers.len());
-    let bob_addr: SocketAddr = bob.endpoint.parse().map_err(|e| format!("{e}"))?;
-    let peer_rx = {
-        let s = Arc::clone(&peer);
+    // 3. Direct P2P Dissemination with Duplicate Suppression & Bounded Multi-Hop Forwarding
+    let bob_addr: SocketAddr = bob_ep.parse().map_err(|e| format!("{e}"))?;
+    let bob_peers: Vec<(String, SocketAddr, ZoneId)> = peers
+        .iter()
+        .filter_map(|p| {
+            p.endpoint
+                .parse::<SocketAddr>()
+                .ok()
+                .map(|a| (p.user_id.clone(), a, p.zone))
+        })
+        .collect();
+    let alice_ep_addr: Option<SocketAddr> = alice.endpoint.parse().ok();
+    let bob_id = bob.user_id.clone();
+    let charlie_rx = {
+        let s = Arc::clone(&charlie_sock);
         tokio::spawn(async move {
-            let mut buf = vec![0u8; 65535];
-            if let Ok(Ok((n, _))) = tokio::time::timeout(timeout, s.recv_from(&mut buf)).await {
-                if let Ok(Msg::Peer { msg }) = serde_json::from_slice::<Msg>(&buf[..n]) {
-                    println!("E2E_DEMO,P2P,bob_got={}", msg.msg_id);
-                }
+            let msg = recv_peer_msg(s.as_ref(), timeout)
+                .await
+                .ok_or_else(|| "charlie did not receive forwarded P2P message".to_string())?;
+            println!("E2E_DEMO,P2P_HOP,charlie_got={},hop={},ttl={}", msg.msg_id, msg.hop, msg.ttl_hops);
+            if msg.hop != 1 {
+                return Err(format!("expected charlie to receive hop=1, got {}", msg.hop));
             }
+            Ok::<String, String>(msg.msg_id)
         })
     };
+    let bob_rx = {
+        let s = Arc::clone(&bob_sock);
+        tokio::spawn(async move {
+            let seen = SeenCache::new(DEFAULT_SEEN_CAP);
+            let mut accepted = 0usize;
+            let mut dup_suppressed = 0usize;
+            let mut forwarded = 0usize;
+            let deadline = Instant::now() + timeout;
+            while accepted < 1 || dup_suppressed < 1 {
+                let rem = deadline.saturating_duration_since(Instant::now());
+                let Some(msg) = recv_peer_msg(s.as_ref(), rem).await else {
+                    break;
+                };
+                if !seen.insert_if_new(&msg.msg_id) {
+                    dup_suppressed += 1;
+                    continue;
+                }
+                accepted += 1;
+                println!("E2E_DEMO,P2P,bob_got={},hop={}", msg.msg_id, msg.hop);
+                if let Some(fwd) = msg.forwarded(&bob_id) {
+                    for addr in forward_targets(&bob_peers, &msg, &bob_id, alice_ep_addr, DEFAULT_FANOUT) {
+                        let _ = send_peer(s.as_ref(), addr, &fwd).await;
+                        forwarded += 1;
+                    }
+                }
+            }
+            if accepted != 1 || dup_suppressed != 1 || forwarded < 1 {
+                return Err(format!(
+                    "bob P2P dissemination check failed: accepted={accepted}, dup_suppressed={dup_suppressed}, forwarded={forwarded}"
+                ));
+            }
+            println!(
+                "E2E_DEMO,P2P_DISSEM,accepted={accepted},dup_suppressed={dup_suppressed},forwarded={forwarded}"
+            );
+            Ok::<(), String>(())
+        })
+    };
+
     let notice = PeerMessage {
         msg_id: format!("assign-{}-{base}", plan.incident_id),
         origin: alice.user_id.clone(),
         from_user: alice.user_id.clone(),
         hop: 0,
-        ttl_hops: 1,
+        ttl_hops: 2,
         zone: 0,
         sent_ms: now_ms(),
         payload: PeerPayload::AssignUpdate {
@@ -1149,8 +1251,119 @@ pub async fn run_e2e_demo() -> Result<(), String> {
             status: "assigned".into(),
         },
     };
-    send_peer(&sock, bob_addr, &notice).await?;
-    let _ = peer_rx.await;
+    // Send original + duplicate to prove duplicate suppression on bob and bounded hop to charlie.
+    send_peer(alice_sock.as_ref(), bob_addr, &notice).await?;
+    send_peer(alice_sock.as_ref(), bob_addr, &notice).await?;
+    bob_rx.await.map_err(|e| e.to_string())??;
+    charlie_rx.await.map_err(|e| e.to_string())??;
+
+    // 4. Paxos Resource Lease + 3-Node Committed-State Convergence Check
+    let resource = plan
+        .assigned_resources
+        .first()
+        .map(|r| format!("{r}-{base}"))
+        .unwrap_or_else(|| format!("medkit-e2e-{base}"));
+    let alice_leases = LeaseClient::new(&alice.user_id, nodes.clone());
+    let bob_leases = LeaseClient::new(&bob.user_id, nodes.clone());
+    let claim_a = alice_leases
+        .call(&alice_leases.op(LeaseAction::Claim, &resource, 60_000, 0))
+        .await;
+    if claim_a.status != LeaseStatus::Confirmed {
+        return Err(format!("alice lease claim failed: {claim_a:?}"));
+    }
+    let committed = claim_a
+        .lease
+        .as_ref()
+        .ok_or("confirmed lease reply missing lease payload")?;
+    println!(
+        "E2E_DEMO,LEASE_GRANTED,resource={resource},holder={},version={},token={}",
+        committed.holder_id, committed.version, committed.token
+    );
+    sleep(Duration::from_millis(100)).await;
+    let views = alice_leases.query_all(&resource).await;
+    if views.len() != nodes.len() {
+        return Err(format!("expected {} node lease views, got {}", nodes.len(), views.len()));
+    }
+    for (node, lease) in &views {
+        let l = lease
+            .as_ref()
+            .ok_or_else(|| format!("node {node} missing committed lease for {resource}"))?;
+        if l.holder_id != alice.user_id || l.version != committed.version || l.token != committed.token {
+            return Err(format!("node {node} diverged: got {l:?}, expected {committed:?}"));
+        }
+    }
+    println!(
+        "E2E_DEMO,CONVERGENCE,nodes={},version={},holder={},token={}",
+        views.len(),
+        committed.version,
+        committed.holder_id,
+        committed.token
+    );
+
+    // 5. Offline Disconnect -> Speculative Queue -> Reconnect -> Replay & Conflict Reconciliation
+    let q = OfflineQueue::from_env();
+    q.push_summary(&plan.incident_id, "bob offline update v1 (obsolete)", 0);
+    q.push_summary(&plan.incident_id, "bob offline update v2 (latest)", 0);
+    q.push_speculative_claim(bob_leases.op(LeaseAction::Claim, &resource, 60_000, 0));
+
+    let renew_op = format!("renew-bob-e2e-{base}");
+    let renew_st = renew_presence(
+        bob_sock.as_ref(),
+        &nodes,
+        &bob.user_id,
+        1,
+        now_ms() + lease_ms,
+        &renew_op,
+        timeout,
+    )
+    .await?;
+    if renew_st != PresenceStatus::Ok {
+        return Err(format!("bob reconnect renew failed: {renew_st:?}"));
+    }
+
+    let alice_addr: SocketAddr = alice.endpoint.parse().map_err(|e| format!("{e}"))?;
+    let alice_rx = {
+        let s = Arc::clone(&alice_sock);
+        tokio::spawn(async move {
+            let msg = recv_peer_msg(s.as_ref(), timeout)
+                .await
+                .ok_or_else(|| "alice did not receive bob's replayed offline summary".to_string())?;
+            println!("E2E_DEMO,OFFLINE_P2P,alice_got={}", msg.msg_id);
+            Ok::<(), String>(())
+        })
+    };
+
+    let mut conflicts = 0usize;
+    let mut replayed = 0usize;
+    for op in q.drain_ready() {
+        match op {
+            OfflineOp::Summary {
+                incident_id, text, zone, ..
+            } => {
+                let msg = PeerMessage::new_summary(&bob.user_id, zone, &incident_id, &text, DEFAULT_TTL_HOPS);
+                send_peer(bob_sock.as_ref(), alice_addr, &msg).await?;
+            }
+            OfflineOp::SpeculativeClaim { op, queued_ms, .. } => {
+                let (state, _reply) = reconcile_claim(&bob_leases, &op, queued_ms).await;
+                println!("E2E_DEMO,OFFLINE_RECONCILE,resource={},state={state:?}", op.resource_id);
+                if state == LocalState::Conflict {
+                    conflicts += 1;
+                }
+            }
+        }
+        replayed += 1;
+    }
+    alice_rx.await.map_err(|e| e.to_string())??;
+    if q.superseded_count() != 1 || conflicts != 1 {
+        return Err(format!(
+            "offline reconciliation check failed: replayed={replayed}, superseded={}, conflicts={conflicts}",
+            q.superseded_count()
+        ));
+    }
+    println!(
+        "E2E_DEMO,OFFLINE_OK,replayed={replayed},superseded={},conflicts={conflicts}",
+        q.superseded_count()
+    );
     println!("E2E_DEMO,OK");
     Ok(())
 }

@@ -1,9 +1,13 @@
 #!/bin/bash
-# usage: ./demo.sh offline | discover | p2p | conflict | e2e   run one demo
+# usage: ./demo.sh offline | discover | p2p | conflict | e2e | lease-scenario | lease-demo | lease-bench
 #        ./demo.sh nodes [seconds]                              just run the 3 nodes (default 40 s)
 # Put settings in front, e.g.: RM_FAIL_INJECT=1 RM_FAIL_PERIOD_S=8 RM_FAIL_MAX_S=3 ./demo.sh nodes 40
 MODE=${1:-offline}
-taskkill.exe -F -IM rescue_mesh.exe > /dev/null 2>&1
+cleanup() {
+  command -v taskkill.exe >/dev/null 2>&1 && taskkill.exe -F -IM rescue_mesh.exe >/dev/null 2>&1
+  pkill -f "rescue_mesh node" 2>/dev/null || true
+}
+cleanup
 export RM_NODES="1@127.0.0.1:7001,2@127.0.0.1:7002,3@127.0.0.1:7003"
 export RM_CLIENT_BIND=127.0.0.1
 
@@ -17,13 +21,14 @@ for i in 1 2 3; do
 done
 sleep 5
 
+STATUS=0
 if [ "$MODE" = "nodes" ]; then
   sleep "${2:-40}"
   grep -h "^FAILINJECT" demo_logs/node1.log
 else
-  $BIN $MODE
+  $BIN $MODE || STATUS=$?
 fi
 
 sleep "${RM_SETTLE_S:-0}"
-taskkill.exe -F -IM rescue_mesh.exe > /dev/null 2>&1
-pkill -f "rescue_mesh node" 2>/dev/null
+cleanup
+exit $STATUS
