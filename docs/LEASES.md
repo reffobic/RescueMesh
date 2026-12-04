@@ -15,13 +15,14 @@ Every claimable resource (a pump, generator, med kit, and so on) has one replica
 | `released` | set by an explicit release |
 | `ops` | ids of the last 8 operations applied, used for idempotent retries |
 
-Operations are `Claim`, `Renew` and `Release`. Each has a client-chosen unique `op_id`, and retries reuse it.
+Operations are `Claim`, `Renew`, `Release` and `Use`. Each has a client-chosen unique `op_id`, and retries reuse it.
 
 Rules (the pure function `decide` in `lease.rs`):
 
 * **Claim:** granted if the resource has no active lease. If the same holder already holds it, the claim succeeds without changes. If another holder has an active lease, the claim is rejected with kind `held`.
 * **Renew** and **Release:** only the current holder with the current fencing token may renew or release. Otherwise the request is rejected with kind `stale_token`. Renewing an expired lease is rejected with kind `expired`.
 * Re-claiming after expiry or release gives a new, higher fencing token, so a stale former holder can no longer renew, release or act on the resource.
+* **Use** (the fencing check): before acting on a resource, the holder presents its token. The answer is `Confirmed` only if that token is the current one and the lease is active. Otherwise it is rejected with kind `stale_token` (someone else was granted the resource since) or `expired`. `Use` changes nothing, but it still runs a Paxos prepare round, so the answer reflects what a majority has committed rather than one node's possibly stale copy. Example: A holds token 1, its lease expires, B claims and gets token 2, and from then on A's `Use` with token 1 is refused.
 
 ## 2. How the cloud agrees: one Paxos instance per resource version
 
@@ -51,7 +52,7 @@ States shown to the user (`LocalState` in `lease_client.rs`):
 
 | state | meaning |
 |---|---|
-| `Speculative` | made while offline, or no majority answered. **Not authoritative**: the user is told the resource is not confirmed. |
+| `Speculative` | made while offline, or no majority answered. **Not authoritative**: the user is told the resource is not confirmed. If the client's last view showed another holder's active lease on the resource, the claim also shows the warning "probably held by X until T, as last seen". The cloud still decides on reconnect, because that view may be out of date. |
 | `Confirmed` | committed by a majority |
 | `Rejected` | refused while online. Nothing was assumed, so there is nothing to undo. |
 | `Conflict` | **reconciliation state**: a speculative claim that lost on reconnect. It stays visible, with the winner's id and expiry, until the user picks another resource. |
@@ -90,6 +91,7 @@ When a node wins the election for an incident, it plans as before (Phase 1). The
 # start the three nodes as usual, then:
 cargo run -- lease-demo                  # "Conflicting claim" scenario, step by step
 cargo run -- lease claim pump-7 30000    # manual claim (RM_CLIENT_ID sets the holder)
+cargo run -- lease use pump-7 1          # fencing check: is token 1 still current?
 cargo run -- lease query pump-7          # every node's view of the lease
 RM_LEASE_CLIENTS=30 RM_LEASE_OPS=40 RM_LEASE_RESOURCES=5 cargo run -- lease-bench
 ```

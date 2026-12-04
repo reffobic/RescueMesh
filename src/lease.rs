@@ -67,6 +67,10 @@ pub enum LeaseAction {
     Claim,
     Renew,
     Release,
+    /// Fencing check before acting on the resource: confirmed only if the holder's token is
+    /// still the current one and the lease is active. Changes nothing. It goes through a Paxos
+    /// prepare round, so the answer reflects what a majority has committed, not one node's view.
+    Use,
 }
 
 /// One client operation. `op_id` is unique per operation; retries reuse it.
@@ -79,7 +83,7 @@ pub struct LeaseOp {
     pub action: LeaseAction,
     /// Claim/Renew: requested duration. Ignored for Release.
     pub lease_ms: u64,
-    /// Renew/Release: the fencing token the holder was granted. Ignored for Claim.
+    /// Renew/Release/Use: the fencing token the holder was granted. Ignored for Claim.
     pub token: u64,
 }
 
@@ -199,8 +203,9 @@ impl LeaseMsg {
 pub enum Decision {
     /// Commit this new version.
     Change(Lease),
-    /// Already satisfied (same holder re-claims, or a repeated release). Nothing to commit.
-    NoChange,
+    /// Valid, but nothing to commit (same holder re-claims, a repeated release, or a Use whose
+    /// token is current). Carries the reason for the reply.
+    NoChange(&'static str),
     /// (kind, reason)
     Reject(&'static str, String),
 }
@@ -218,7 +223,7 @@ pub fn decide(op: &LeaseOp, current: Option<&Lease>, now: u64) -> Decision {
     match (op.action, current) {
         (LeaseAction::Claim, Some(cur)) if cur.active(now) => {
             if cur.holder_id == op.holder_id {
-                Decision::NoChange
+                Decision::NoChange("already satisfied")
             } else {
                 Decision::Reject(
                     "held",
@@ -242,7 +247,11 @@ pub fn decide(op: &LeaseOp, current: Option<&Lease>, now: u64) -> Decision {
                 LeaseAction::Renew if !cur.active(now) => {
                     Decision::Reject("expired", "lease is expired or released; claim again".into())
                 }
-                LeaseAction::Release if cur.released => Decision::NoChange,
+                LeaseAction::Release if cur.released => Decision::NoChange("already satisfied"),
+                LeaseAction::Use if !cur.active(now) => {
+                    Decision::Reject("expired", "lease is expired or released; the token no longer authorizes use".into())
+                }
+                LeaseAction::Use => Decision::NoChange("token is current"),
                 action => Decision::Change(Lease {
                     version,
                     updated_at_ms: now,
@@ -483,8 +492,8 @@ impl Node {
                 Some(lease) => lease,
                 None => match decide(op, base.as_ref(), now_ms()) {
                     Decision::Change(lease) => lease,
-                    Decision::NoChange => {
-                        let r = reply(self.id, op, LeaseStatus::Confirmed, "", "already satisfied".into(), base);
+                    Decision::NoChange(why) => {
+                        let r = reply(self.id, op, LeaseStatus::Confirmed, "", why.into(), base);
                         return (r, round);
                     }
                     Decision::Reject(k, reason) => {
@@ -701,7 +710,7 @@ mod tests {
             resource_id: "pump-1".into(),
             holder_id: holder.into(),
             action,
-            lease_ms: if action == LeaseAction::Release { 0 } else { 1_000 },
+            lease_ms: if matches!(action, LeaseAction::Release | LeaseAction::Use) { 0 } else { 1_000 },
             token,
         }
     }
@@ -718,7 +727,7 @@ mod tests {
         let a = change(decide(&op("a1", "A", LeaseAction::Claim, 0), None, 100));
         assert_eq!((a.version, a.token, a.expires_at_ms), (1, 1, 1_100));
         // Same holder claiming again is a no-op; another holder is refused.
-        assert_eq!(decide(&op("a2", "A", LeaseAction::Claim, 0), Some(&a), 200), Decision::NoChange);
+        assert!(matches!(decide(&op("a2", "A", LeaseAction::Claim, 0), Some(&a), 200), Decision::NoChange(_)));
         assert!(matches!(decide(&op("b1", "B", LeaseAction::Claim, 0), Some(&a), 200), Decision::Reject("held", _)));
         // Renew needs the right token; it extends expiry and keeps the token.
         assert!(matches!(decide(&op("a3", "A", LeaseAction::Renew, 9), Some(&a), 500), Decision::Reject("stale_token", _)));
@@ -731,7 +740,7 @@ mod tests {
         // Release, then a repeated release is harmless and a renew is refused.
         let b = change(decide(&op("b3", "B", LeaseAction::Release, 2), Some(&b), 1_800));
         assert!(b.released && !b.active(1_800));
-        assert_eq!(decide(&op("b4", "B", LeaseAction::Release, 2), Some(&b), 1_900), Decision::NoChange);
+        assert!(matches!(decide(&op("b4", "B", LeaseAction::Release, 2), Some(&b), 1_900), Decision::NoChange(_)));
         assert!(matches!(decide(&op("b5", "B", LeaseAction::Renew, 2), Some(&b), 1_900), Decision::Reject("expired", _)));
     }
 
@@ -1032,5 +1041,127 @@ mod tests {
         let pending = log.iter().filter(|(_, r)| r.status == LeaseStatus::Pending).count();
         println!("chaos: {} ops, {confirmed} confirmed changes, {pending} pending ({revealed} had taken effect, {outside_window} outside window), {checked} transitions checked, {} versions", log.len(), by_version.len());
         assert!(confirmed > 20 && checked > 20, "too little progress under chaos");
+    }
+
+    // ---- Fencing at the point of use, and release authorization ----
+
+    #[test]
+    fn fencing_rejects_an_old_holder_at_the_point_of_use() {
+        // A holds token N; its lease expires; B gets N + 1; A's token is refused from then on.
+        let a = change(decide(&op("a1", "A", LeaseAction::Claim, 0), None, 0)); // expires at 1000
+        assert!(matches!(decide(&op("a-use", "A", LeaseAction::Use, a.token), Some(&a), 500), Decision::NoChange("token is current")));
+        assert!(matches!(decide(&op("a-late", "A", LeaseAction::Use, a.token), Some(&a), 1_500), Decision::Reject("expired", _)));
+        let b = change(decide(&op("b1", "B", LeaseAction::Claim, 0), Some(&a), 1_500));
+        assert_eq!(b.token, a.token + 1);
+        assert!(matches!(decide(&op("a-stale", "A", LeaseAction::Use, a.token), Some(&b), 1_600), Decision::Reject("stale_token", _)));
+        assert!(matches!(decide(&op("b-use", "B", LeaseAction::Use, b.token), Some(&b), 1_600), Decision::NoChange("token is current")));
+        // Releasing does not make any token valid again, old or current.
+        let b = change(decide(&op("b-rel", "B", LeaseAction::Release, b.token), Some(&b), 1_700));
+        assert!(matches!(decide(&op("a-again", "A", LeaseAction::Use, a.token), Some(&b), 1_800), Decision::Reject("stale_token", _)));
+        assert!(matches!(decide(&op("b-after", "B", LeaseAction::Use, b.token), Some(&b), 1_800), Decision::Reject("expired", _)));
+    }
+
+    #[test]
+    fn only_the_holder_with_the_current_token_can_release() {
+        let a = change(decide(&op("a1", "A", LeaseAction::Claim, 0), None, 0));
+        assert!(matches!(decide(&op("b-rel", "B", LeaseAction::Release, a.token), Some(&a), 10), Decision::Reject("stale_token", _)), "another client");
+        assert!(matches!(decide(&op("a-bad", "A", LeaseAction::Release, a.token + 1), Some(&a), 10), Decision::Reject("stale_token", _)), "wrong token");
+        assert!(matches!(decide(&op("a-none", "A", LeaseAction::Release, 1), None, 10), Decision::Reject("stale_token", _)), "nothing held");
+        assert!(change(decide(&op("a-rel", "A", LeaseAction::Release, a.token), Some(&a), 10)).released);
+    }
+
+    #[tokio::test]
+    async fn stale_holder_is_fenced_off_through_the_cluster() {
+        let nodes = cluster(3).await;
+        let mut short = claim("fa", "A", "f1");
+        short.lease_ms = 100;
+        let a = nodes[0].propose_lease(short).await.lease.unwrap();
+        sleep(Duration::from_millis(150)).await; // A's lease expires
+        let b = nodes[1].propose_lease(claim("fb", "B", "f1")).await;
+        assert_eq!(b.status, LeaseStatus::Confirmed);
+        let b = b.lease.unwrap();
+        assert_eq!(b.token, a.token + 1);
+        let use_op = |id: &str, holder: &str, token: u64| LeaseOp {
+            op_id: id.into(),
+            resource_id: "f1".into(),
+            holder_id: holder.into(),
+            action: LeaseAction::Use,
+            lease_ms: 0,
+            token,
+        };
+        let r = nodes[2].propose_lease(use_op("ua", "A", a.token)).await;
+        assert_eq!((r.status, r.kind.as_str()), (LeaseStatus::Rejected, "stale_token"));
+        let r = nodes[2].propose_lease(use_op("ub", "B", b.token)).await;
+        assert_eq!((r.status, r.reason.as_str()), (LeaseStatus::Confirmed, "token is current"));
+        assert_eq!(converged(&nodes, "f1").await.version, b.version, "Use must not change the lease");
+    }
+
+    // ---- Offline clients against a real cluster ----
+
+    fn agent(nodes: &[Arc<Node>], id: &str, online: bool) -> crate::lease_client::LeaseAgent {
+        let addresses = nodes[0].peers.iter().map(|(_, a)| *a).collect();
+        crate::lease_client::LeaseAgent::new(crate::lease_client::LeaseClient::new(id, addresses), online)
+    }
+
+    #[tokio::test]
+    async fn offline_claim_that_lost_becomes_a_visible_conflict() {
+        use crate::lease_client::LocalState;
+        let nodes = cluster(3).await;
+        let mut a = agent(&nodes, "A", false);
+        assert_eq!(a.claim("o1", 60_000).await.state, LocalState::Speculative);
+        let mut b = agent(&nodes, "B", true);
+        assert_eq!(b.claim("o1", 60_000).await.state, LocalState::Confirmed);
+        a.reconnect().await;
+        let c = &a.claims[0];
+        assert_eq!(c.state, LocalState::Conflict);
+        assert_eq!(c.reply.as_ref().unwrap().lease.as_ref().unwrap().holder_id, "B");
+        // Synchronizing the same op again changes nothing and creates no second holder.
+        let again = a.client.call(&c.op).await;
+        assert_eq!(again.status, LeaseStatus::Rejected);
+        assert_eq!(converged(&nodes, "o1").await.holder_id, "B");
+    }
+
+    #[tokio::test]
+    async fn two_offline_clients_competing_end_with_one_holder_and_one_conflict() {
+        use crate::lease_client::LocalState;
+        let nodes = cluster(3).await;
+        for round in 0..3 {
+            let resource = format!("o2-{round}");
+            let (mut a, mut b) = (agent(&nodes, "A", false), agent(&nodes, "B", false));
+            a.claim(&resource, 60_000).await;
+            b.claim(&resource, 60_000).await;
+            tokio::join!(a.reconnect(), b.reconnect()); // both come back at the same moment
+            let (sa, sb) = (a.claims[0].state, b.claims[0].state);
+            let winner = match (sa, sb) {
+                (LocalState::Confirmed, LocalState::Conflict) => "A",
+                (LocalState::Conflict, LocalState::Confirmed) => "B",
+                other => panic!("expected one Confirmed and one Conflict, got {other:?}"),
+            };
+            let loser = if winner == "A" { &b } else { &a };
+            assert_eq!(loser.claims[0].reply.as_ref().unwrap().lease.as_ref().unwrap().holder_id, winner);
+            assert_eq!(converged(&nodes, &resource).await.holder_id, winner);
+        }
+    }
+
+    #[tokio::test]
+    async fn offline_claim_warns_from_last_known_state_and_obsolete_claims_expire() {
+        use crate::lease_client::LocalState;
+        let nodes = cluster(3).await;
+        let mut b = agent(&nodes, "B", true);
+        b.claim("o3", 60_000).await;
+        let mut a = agent(&nodes, "A", true);
+        assert_eq!(a.claim("o3", 60_000).await.state, LocalState::Rejected); // A now knows B holds it
+        a.online = false;
+        let c = a.claim("o3", 60_000).await;
+        assert_eq!(c.state, LocalState::Speculative, "offline knowledge may be stale, so the cloud still decides");
+        assert!(c.note.as_deref().unwrap_or("").contains("held by B"), "{:?}", c.note);
+        // An offline claim older than its own lease length is obsolete and is never sent.
+        a.claim("o4", 50).await;
+        sleep(Duration::from_millis(80)).await;
+        a.reconnect().await;
+        let states: Vec<_> = a.claims.iter().map(|c| (c.op.resource_id.as_str(), c.state)).collect();
+        assert!(states.contains(&("o3", LocalState::Conflict)), "{states:?}");
+        assert!(states.contains(&("o4", LocalState::Expired)), "{states:?}");
+        assert!(nodes.iter().all(|n| n.leases.committed("o4").is_none()), "an obsolete claim must not reach the cloud");
     }
 }

@@ -149,12 +149,15 @@ pub struct LocalClaim {
     pub state: LocalState,
     pub made_at_ms: u64,
     pub reply: Option<LeaseReply>,
+    /// Offline warning from what this client last knew, e.g. "probably held by B until T".
+    /// Shown with the claim; the cloud still decides on reconnect (the knowledge may be stale).
+    pub note: Option<String>,
 }
 
 impl LocalClaim {
     pub fn describe(&self) -> String {
         let lease = self.reply.as_ref().and_then(|r| r.lease.as_ref());
-        match (self.state, lease) {
+        let text = match (self.state, lease) {
             (LocalState::Confirmed, Some(l)) => format!(
                 "{} CONFIRMED for {} (token {}, version {}, expires {})",
                 self.op.resource_id, l.holder_id, l.token, l.version, l.expires_at_ms
@@ -164,6 +167,10 @@ impl LocalClaim {
                 self.op.resource_id, self.state, l.holder_id, l.token, l.expires_at_ms
             ),
             _ => format!("{} {:?}", self.op.resource_id, self.state),
+        };
+        match &self.note {
+            Some(note) if self.state == LocalState::Speculative => format!("{text} ({note})"),
+            _ => text,
         }
     }
 }
@@ -173,17 +180,35 @@ pub struct LeaseAgent {
     pub client: LeaseClient,
     pub online: bool,
     pub claims: Vec<LocalClaim>,
+    /// Newest lease this client has seen per resource (from any cloud reply).
+    known: HashMap<String, Lease>,
 }
 
 impl LeaseAgent {
     pub fn new(client: LeaseClient, online: bool) -> Self {
-        Self { client, online, claims: Vec::new() }
+        Self { client, online, claims: Vec::new(), known: HashMap::new() }
     }
 
-    /// Claim `resource`. Offline, the claim is only recorded as Speculative.
+    /// Record the lease carried by a cloud reply, keeping only the newest version per resource.
+    pub fn remember(&mut self, reply: &LeaseReply) {
+        if let Some(l) = &reply.lease {
+            let newer = self.known.get(&l.resource_id).map_or(true, |k| l.version > k.version);
+            if newer {
+                self.known.insert(l.resource_id.clone(), l.clone());
+            }
+        }
+    }
+
+    /// Claim `resource`. Offline, the claim is only recorded as Speculative; if this client last
+    /// saw another holder's active lease on it, the claim carries that warning.
     pub async fn claim(&mut self, resource: &str, lease_ms: u64) -> &LocalClaim {
         let op = self.client.op(LeaseAction::Claim, resource, lease_ms, 0);
-        let mut claim = LocalClaim { op, state: LocalState::Speculative, made_at_ms: now_ms(), reply: None };
+        let note = self
+            .known
+            .get(resource)
+            .filter(|l| l.active(now_ms()) && l.holder_id != self.client.client_id)
+            .map(|l| format!("probably held by {} until {}, as last seen", l.holder_id, l.expires_at_ms));
+        let mut claim = LocalClaim { op, state: LocalState::Speculative, made_at_ms: now_ms(), reply: None, note };
         if self.online {
             let r = self.client.call(&claim.op).await;
             claim.state = match r.status {
@@ -191,6 +216,7 @@ impl LeaseAgent {
                 LeaseStatus::Rejected => LocalState::Rejected,
                 LeaseStatus::Pending => LocalState::Speculative,
             };
+            self.remember(&r);
             claim.reply = Some(r);
         }
         self.claims.push(claim);
@@ -200,10 +226,15 @@ impl LeaseAgent {
     /// Reconnect and send every Speculative claim, in the order they were made.
     pub async fn reconnect(&mut self) {
         self.online = true;
+        let mut seen = Vec::new();
         for c in self.claims.iter_mut().filter(|c| c.state == LocalState::Speculative) {
             let (state, reply) = reconcile_claim(&self.client, &c.op, c.made_at_ms).await;
             c.state = state;
+            seen.extend(reply.clone());
             c.reply = reply.or(c.reply.take());
+        }
+        for r in &seen {
+            self.remember(r);
         }
     }
 }
@@ -256,7 +287,7 @@ fn env_u64(key: &str, default: u64) -> u64 {
     std::env::var(key).ok().and_then(|v| v.parse().ok()).unwrap_or(default)
 }
 
-const USAGE: &str = "usage: rescue_mesh lease claim RESOURCE [LEASE_MS] | renew RESOURCE TOKEN [LEASE_MS] | release RESOURCE TOKEN | query RESOURCE";
+const USAGE: &str = "usage: rescue_mesh lease claim RESOURCE [LEASE_MS] | renew RESOURCE TOKEN [LEASE_MS] | release RESOURCE TOKEN | use RESOURCE TOKEN | query RESOURCE";
 
 /// `rescue_mesh lease <action> ...`, as client RM_CLIENT_ID.
 pub async fn run_cli(args: &[String]) -> Result<(), String> {
@@ -272,6 +303,7 @@ pub async fn run_cli(args: &[String]) -> Result<(), String> {
         "claim" => client.op(LeaseAction::Claim, &resource, num(2, Some(30_000))?, 0),
         "renew" => client.op(LeaseAction::Renew, &resource, num(3, Some(30_000))?, num(2, None)?),
         "release" => client.op(LeaseAction::Release, &resource, 0, num(2, None)?),
+        "use" => client.op(LeaseAction::Use, &resource, 0, num(2, None)?),
         "query" => {
             for (node, lease) in client.query_all(&resource).await {
                 println!("node {node}: {lease:?}");
@@ -333,6 +365,13 @@ pub async fn run_demo() -> Result<(), String> {
     println!("   A: {}", a.claim(&pump, lease_ms).await.describe());
     let r = b.client.call(&b.client.op(LeaseAction::Renew, &pump, lease_ms, b_token)).await;
     println!("   B renew with old token {b_token}: {:?} [{}] {}", r.status, r.kind, r.reason);
+    let a_token = a.claims.last().and_then(|c| c.reply.as_ref()).and_then(|r| r.lease.as_ref()).map_or(0, |l| l.token);
+    println!("
+== 7. Fencing at the point of use: each holder proves its token before acting");
+    let r = b.client.call(&b.client.op(LeaseAction::Use, &pump, 0, b_token)).await;
+    println!("   B uses with old token {b_token}: {:?} [{}] {}", r.status, r.kind, r.reason);
+    let r = a.client.call(&a.client.op(LeaseAction::Use, &pump, 0, a_token)).await;
+    println!("   A uses with token {a_token}: {:?} {}", r.status, r.reason);
     Ok(())
 }
 

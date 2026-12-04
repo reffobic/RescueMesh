@@ -30,7 +30,7 @@ Resources are claimed through fenced, time-limited leases. The three nodes agree
 ```bash
 cargo run -- conflict                   # two clients claim one resource at the same instant
 cargo run -- lease-demo                 # offline claim -> Conflict, fencing tokens, all nodes agree
-cargo run -- lease claim pump-7 30000   # claim | renew R TOKEN | release R TOKEN | query R
+cargo run -- lease claim pump-7 30000   # claim | renew R TOKEN | release R TOKEN | use R TOKEN | query R
 cargo run -- lease-bench                # RM_LEASE_CLIENTS / RM_LEASE_OPS / RM_LEASE_RESOURCES
 ```
 
