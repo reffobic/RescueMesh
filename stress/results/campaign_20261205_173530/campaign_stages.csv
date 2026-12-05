@@ -1,0 +1,1398 @@
+ts,cycle,stage,pc,duration_ms,fleet,converged,status,detail
+17:35:32,1,p2-discovery,PC 5,942.0,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:35:34,1,p2-direct-p2p,PC 6,621.2,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:35:34,1,p2-dissemination,PC 4,635.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:35:36,1,p2-lease-bench,PC 5,808.8,3s / 3c,YES,PASS,ops=1144 rps=1422.1/s p95=34.83ms dup_grants=0
+17:35:41,1,p2-offline-conflict,PC 6,1670.6,3s / 3c,YES,PASS,reconcile=3.576ms conflicts=1 v7_vs_v8=ok
+17:35:56,1,mute-12s-failover,PC 1,15018.6,3s / 3c,NO,PASS,victim=PC1 survived_ops=286 dup_grants=0
+17:36:00,1,p1+p2-full-e2e,PC 5,3567.7,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:36:04,2,p2-discovery,PC 6,994.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:36:04,2,p2-direct-p2p,PC 4,609.3,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:36:06,2,p2-dissemination,PC 5,626.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:36:07,2,p2-lease-bench,PC 6,846.1,3s / 3c,YES,PASS,ops=1152 rps=1382.5/s p95=38.28ms dup_grants=0
+17:36:11,2,p2-offline-conflict,PC 4,3137.6,3s / 3c,NO,PASS,reconcile=3.095ms conflicts=1 v7_vs_v8=ok
+17:36:26,2,mute-12s-failover,PC 2,15509.0,3s / 3c,YES,PASS,victim=PC2 survived_ops=308 dup_grants=0
+17:36:31,2,p1+p2-full-e2e,PC 6,3567.1,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:36:34,3,p2-discovery,PC 4,972.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:36:35,3,p2-direct-p2p,PC 5,609.6,3s / 3c,NO,PASS,Direct UDP P2P peer exchange
+17:36:37,3,p2-dissemination,PC 6,679.8,3s / 3c,NO,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:36:37,3,p2-lease-bench,PC 4,732.3,3s / 3c,NO,PASS,ops=1150 rps=1579.5/s p95=41.47ms dup_grants=0
+17:36:44,3,p2-offline-conflict,PC 5,3140.2,3s / 3c,NO,PASS,reconcile=2.526ms conflicts=1 v7_vs_v8=ok
+17:37:00,3,mute-12s-failover,PC 3,15808.7,3s / 3c,NO,PASS,victim=PC3 survived_ops=286 dup_grants=0
+17:37:03,3,p1+p2-full-e2e,PC 4,3535.8,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:37:08,4,p2-discovery,PC 5,1001.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:37:10,4,p2-direct-p2p,PC 6,624.0,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:37:10,4,p2-dissemination,PC 4,630.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:37:12,4,p2-lease-bench,PC 5,923.4,3s / 3c,YES,PASS,ops=1164 rps=1266.7/s p95=37.0ms dup_grants=0
+17:37:17,4,p2-offline-conflict,PC 6,1661.5,3s / 3c,YES,PASS,reconcile=6.08ms conflicts=1 v7_vs_v8=ok
+17:37:31,4,mute-12s-failover,PC 1,14728.6,2s / 3c,NO,PASS,victim=PC1 survived_ops=307 dup_grants=0
+17:37:35,4,p1+p2-full-e2e,PC 5,2033.9,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+17:37:40,5,p2-discovery,PC 6,1056.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:37:40,5,p2-direct-p2p,PC 4,608.5,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:37:42,5,p2-dissemination,PC 5,636.2,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:37:44,5,p2-lease-bench,PC 6,587.8,3s / 3c,YES,PASS,ops=1129 rps=1955.5/s p95=38.56ms dup_grants=0
+17:37:46,5,p2-offline-conflict,PC 4,1643.5,3s / 3c,NO,PASS,reconcile=4.116ms conflicts=1 v7_vs_v8=ok
+17:38:01,5,mute-12s-failover,PC 2,15506.3,3s / 3c,YES,PASS,victim=PC2 survived_ops=317 dup_grants=0
+17:38:05,5,p1+p2-full-e2e,PC 6,2377.9,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:38:08,6,p2-discovery,PC 4,964.2,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:38:14,6,p2-direct-p2p,PC 5,5107.5,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:38:16,6,p2-dissemination,PC 6,674.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:38:17,6,p2-lease-bench,PC 4,708.8,3s / 3c,YES,PASS,ops=1149 rps=1632.4/s p95=38.21ms dup_grants=0
+17:38:21,6,p2-offline-conflict,PC 5,1644.8,3s / 3c,YES,PASS,reconcile=4.327ms conflicts=1 v7_vs_v8=ok
+17:38:36,6,mute-12s-failover,PC 3,14607.4,3s / 3c,YES,PASS,victim=PC3 survived_ops=304 dup_grants=0
+17:38:39,6,p1+p2-full-e2e,PC 4,3533.7,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:38:43,7,p2-discovery,PC 5,988.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:38:50,7,p2-direct-p2p,PC 6,5119.1,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:38:51,7,p2-dissemination,PC 4,629.2,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:38:52,7,p2-lease-bench,PC 5,714.7,3s / 3c,YES,PASS,ops=1146 rps=1614.0/s p95=41.84ms dup_grants=0
+17:38:57,7,p2-offline-conflict,PC 6,1658.1,3s / 3c,YES,PASS,reconcile=6.38ms conflicts=1 v7_vs_v8=ok
+17:39:12,7,mute-12s-failover,PC 1,14720.8,3s / 3c,YES,PASS,victim=PC1 survived_ops=291 dup_grants=0
+17:39:16,7,p1+p2-full-e2e,PC 5,3533.3,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+17:39:21,8,p2-discovery,PC 6,1029.0,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:39:26,8,p2-direct-p2p,PC 4,5110.2,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:39:28,8,p2-dissemination,PC 5,635.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:39:30,8,p2-lease-bench,PC 6,967.9,3s / 3c,YES,PASS,ops=1168 rps=1224.4/s p95=40.6ms dup_grants=0
+17:39:32,8,p2-offline-conflict,PC 4,1640.1,3s / 3c,YES,PASS,reconcile=6.542ms conflicts=1 v7_vs_v8=ok
+17:39:47,8,mute-12s-failover,PC 2,15507.4,3s / 3c,YES,PASS,victim=PC2 survived_ops=306 dup_grants=0
+17:39:52,8,p1+p2-full-e2e,PC 6,3545.2,2s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:39:55,9,p2-discovery,PC 4,959.8,3s / 3c,NO,PASS,20/25 users 3-node presence convergence
+17:40:01,9,p2-direct-p2p,PC 5,5111.0,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:40:03,9,p2-dissemination,PC 6,672.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:40:04,9,p2-lease-bench,PC 4,874.8,3s / 3c,YES,PASS,ops=1155 rps=1327.5/s p95=42.73ms dup_grants=0
+17:40:08,9,p2-offline-conflict,PC 5,1644.9,3s / 3c,YES,PASS,reconcile=3.436ms conflicts=1 v7_vs_v8=ok
+17:40:23,9,mute-12s-failover,PC 3,14907.2,3s / 3c,YES,PASS,victim=PC3 survived_ops=316 dup_grants=0
+17:40:26,9,p1+p2-full-e2e,PC 4,2364.7,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+17:40:29,10,p2-discovery,PC 5,992.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:40:36,10,p2-direct-p2p,PC 6,5117.4,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:40:37,10,p2-dissemination,PC 4,628.6,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:40:38,10,p2-lease-bench,PC 5,608.5,3s / 3c,YES,PASS,ops=1122 rps=1857.7/s p95=41.84ms dup_grants=0
+17:40:43,10,p2-offline-conflict,PC 6,1664.8,3s / 3c,YES,PASS,reconcile=5.345ms conflicts=1 v7_vs_v8=ok
+17:40:58,10,mute-12s-failover,PC 1,14911.9,3s / 3c,NO,PASS,victim=PC1 survived_ops=289 dup_grants=0
+17:41:02,10,p1+p2-full-e2e,PC 5,2374.1,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+17:41:07,11,p2-discovery,PC 6,1045.6,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:41:12,11,p2-direct-p2p,PC 4,5109.8,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:41:14,11,p2-dissemination,PC 5,631.5,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:41:16,11,p2-lease-bench,PC 6,980.6,3s / 3c,YES,PASS,ops=1179 rps=1217.5/s p95=37.0ms dup_grants=0
+17:41:17,11,p2-offline-conflict,PC 4,1638.0,3s / 3c,YES,PASS,reconcile=5.793ms conflicts=1 v7_vs_v8=ok
+17:41:32,11,mute-12s-failover,PC 2,14607.3,3s / 3c,YES,PASS,victim=PC2 survived_ops=313 dup_grants=0
+17:41:35,11,p1+p2-full-e2e,PC 6,2088.5,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:41:38,12,p2-discovery,PC 4,962.2,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:41:45,12,p2-direct-p2p,PC 5,5108.3,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:41:46,12,p2-dissemination,PC 6,683.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:41:47,12,p2-lease-bench,PC 4,655.5,3s / 3c,YES,PASS,ops=1141 rps=1751.2/s p95=36.98ms dup_grants=0
+17:41:54,12,p2-offline-conflict,PC 5,3145.7,3s / 3c,YES,PASS,reconcile=3.772ms conflicts=1 v7_vs_v8=ok
+17:42:09,12,mute-12s-failover,PC 3,15806.7,3s / 3c,YES,PASS,victim=PC3 survived_ops=306 dup_grants=0
+17:42:12,12,p1+p2-full-e2e,PC 4,2032.0,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+17:42:15,13,p2-discovery,PC 5,980.9,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:42:22,13,p2-direct-p2p,PC 6,5117.3,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:42:22,13,p2-dissemination,PC 4,635.1,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:42:24,13,p2-lease-bench,PC 5,720.7,3s / 3c,YES,PASS,ops=1160 rps=1618.9/s p95=40.93ms dup_grants=0
+17:42:31,13,p2-offline-conflict,PC 6,3158.8,3s / 3c,YES,PASS,reconcile=4.39ms conflicts=1 v7_vs_v8=ok
+17:42:45,13,mute-12s-failover,PC 1,14747.9,3s / 3c,NO,PASS,victim=PC1 survived_ops=286 dup_grants=0
+17:42:54,13,p1+p2-full-e2e,PC 5,8008.1,3s / 3c,YES,FAIL,Full 5-stage E2E + 3-node convergence
+17:42:59,14,p2-discovery,PC 6,1025.9,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:42:59,14,p2-direct-p2p,PC 4,612.8,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:43:01,14,p2-dissemination,PC 5,634.1,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:43:03,14,p2-lease-bench,PC 6,674.1,3s / 3c,YES,PASS,ops=1143 rps=1723.0/s p95=39.91ms dup_grants=0
+17:43:06,14,p2-offline-conflict,PC 4,3134.2,3s / 3c,NO,PASS,reconcile=2.644ms conflicts=1 v7_vs_v8=ok
+17:43:22,14,mute-12s-failover,PC 2,16108.5,3s / 3c,YES,PASS,victim=PC2 survived_ops=297 dup_grants=0
+17:43:27,14,p1+p2-full-e2e,PC 6,3554.6,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+17:43:30,15,p2-discovery,PC 4,958.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:43:31,15,p2-direct-p2p,PC 5,611.8,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:43:33,15,p2-dissemination,PC 6,666.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:43:33,15,p2-lease-bench,PC 4,683.0,3s / 3c,YES,PASS,ops=1138 rps=1678.3/s p95=37.34ms dup_grants=0
+17:43:38,15,p2-offline-conflict,PC 5,1642.6,3s / 3c,YES,PASS,reconcile=2.585ms conflicts=1 v7_vs_v8=ok
+17:43:54,15,mute-12s-failover,PC 3,16107.6,3s / 3c,YES,PASS,victim=PC3 survived_ops=286 dup_grants=0
+17:43:58,15,p1+p2-full-e2e,PC 4,3532.7,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:44:01,16,p2-discovery,PC 5,986.6,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:44:03,16,p2-direct-p2p,PC 6,618.6,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:44:04,16,p2-dissemination,PC 4,636.8,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:44:05,16,p2-lease-bench,PC 5,720.2,3s / 3c,YES,PASS,ops=1144 rps=1599.5/s p95=41.37ms dup_grants=0
+17:44:10,16,p2-offline-conflict,PC 6,1660.6,3s / 3c,YES,PASS,reconcile=6.523ms conflicts=1 v7_vs_v8=ok
+17:44:24,16,mute-12s-failover,PC 1,14672.3,3s / 3c,YES,PASS,victim=PC1 survived_ops=298 dup_grants=0
+17:44:28,16,p1+p2-full-e2e,PC 5,2351.8,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:44:33,17,p2-discovery,PC 6,1043.2,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:44:34,17,p2-direct-p2p,PC 4,610.8,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:44:35,17,p2-dissemination,PC 5,633.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:44:37,17,p2-lease-bench,PC 6,820.7,3s / 3c,YES,PASS,ops=1153 rps=1422.0/s p95=36.88ms dup_grants=0
+17:44:40,17,p2-offline-conflict,PC 4,3136.2,3s / 3c,NO,PASS,reconcile=1.928ms conflicts=1 v7_vs_v8=ok
+17:44:56,17,mute-12s-failover,PC 2,16106.6,3s / 3c,YES,PASS,victim=PC2 survived_ops=300 dup_grants=0
+17:45:00,17,p1+p2-full-e2e,PC 6,2049.5,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+17:45:03,18,p2-discovery,PC 4,965.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:45:05,18,p2-direct-p2p,PC 5,611.4,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:45:07,18,p2-dissemination,PC 6,674.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:45:08,18,p2-lease-bench,PC 4,720.9,3s / 3c,YES,PASS,ops=1146 rps=1598.7/s p95=39.83ms dup_grants=0
+17:45:14,18,p2-offline-conflict,PC 5,3138.6,3s / 3c,YES,PASS,reconcile=2.453ms conflicts=1 v7_vs_v8=ok
+17:45:30,18,mute-12s-failover,PC 3,16108.6,3s / 3c,YES,PASS,victim=PC3 survived_ops=287 dup_grants=0
+17:45:34,18,p1+p2-full-e2e,PC 4,3533.6,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:45:38,19,p2-discovery,PC 5,1000.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:45:40,19,p2-direct-p2p,PC 6,621.4,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:45:41,19,p2-dissemination,PC 4,637.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:45:42,19,p2-lease-bench,PC 5,925.6,3s / 3c,YES,PASS,ops=1157 rps=1254.0/s p95=39.9ms dup_grants=0
+17:45:47,19,p2-offline-conflict,PC 6,1666.8,3s / 3c,YES,PASS,reconcile=4.852ms conflicts=1 v7_vs_v8=ok
+17:46:02,19,mute-12s-failover,PC 1,14765.3,3s / 3c,YES,PASS,victim=PC1 survived_ops=301 dup_grants=0
+17:46:05,19,p1+p2-full-e2e,PC 5,2031.4,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:46:10,20,p2-discovery,PC 6,1038.9,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:46:11,20,p2-direct-p2p,PC 4,612.1,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:46:12,20,p2-dissemination,PC 5,631.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:46:14,20,p2-lease-bench,PC 6,884.4,3s / 3c,YES,PASS,ops=1151 rps=1319.6/s p95=40.0ms dup_grants=0
+17:46:18,20,p2-offline-conflict,PC 4,3137.0,2s / 3c,NO,PASS,reconcile=2.373ms conflicts=1 v7_vs_v8=ok
+17:46:33,20,mute-12s-failover,PC 2,15809.1,3s / 3c,YES,PASS,victim=PC2 survived_ops=298 dup_grants=0
+17:46:37,20,p1+p2-full-e2e,PC 6,2046.0,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+17:46:40,21,p2-discovery,PC 4,968.2,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:46:42,21,p2-direct-p2p,PC 5,611.0,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:46:44,21,p2-dissemination,PC 6,666.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:46:45,21,p2-lease-bench,PC 4,798.6,3s / 3c,YES,PASS,ops=1154 rps=1452.1/s p95=41.69ms dup_grants=0
+17:46:52,21,p2-offline-conflict,PC 5,3144.5,3s / 3c,YES,PASS,reconcile=2.075ms conflicts=1 v7_vs_v8=ok
+17:47:09,21,mute-12s-failover,PC 3,16108.7,3s / 3c,YES,PASS,victim=PC3 survived_ops=295 dup_grants=0
+17:47:12,21,p1+p2-full-e2e,PC 4,3531.9,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:47:16,22,p2-discovery,PC 5,985.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:47:17,22,p2-direct-p2p,PC 6,620.4,3s / 3c,NO,PASS,Direct UDP P2P peer exchange
+17:47:18,22,p2-dissemination,PC 4,635.7,3s / 3c,NO,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:47:20,22,p2-lease-bench,PC 5,787.9,3s / 3c,NO,PASS,ops=1145 rps=1460.1/s p95=40.16ms dup_grants=0
+17:47:25,22,p2-offline-conflict,PC 6,1650.2,3s / 3c,YES,PASS,reconcile=1504.927ms conflicts=1 v7_vs_v8=ok
+17:47:39,22,mute-12s-failover,PC 1,14709.2,2s / 3c,NO,PASS,victim=PC1 survived_ops=314 dup_grants=0
+17:47:44,22,p1+p2-full-e2e,PC 5,3534.2,2s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:47:49,23,p2-discovery,PC 6,1027.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:47:49,23,p2-direct-p2p,PC 4,612.8,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:47:51,23,p2-dissemination,PC 5,634.2,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:47:52,23,p2-lease-bench,PC 6,816.4,3s / 3c,YES,PASS,ops=1161 rps=1440.8/s p95=38.57ms dup_grants=0
+17:47:56,23,p2-offline-conflict,PC 4,3136.4,3s / 3c,NO,PASS,reconcile=2.11ms conflicts=1 v7_vs_v8=ok
+17:48:11,23,mute-12s-failover,PC 2,14908.3,3s / 3c,YES,PASS,victim=PC2 survived_ops=296 dup_grants=0
+17:48:15,23,p1+p2-full-e2e,PC 6,2041.4,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:48:18,24,p2-discovery,PC 4,951.2,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:48:25,24,p2-direct-p2p,PC 5,5109.3,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:48:27,24,p2-dissemination,PC 6,681.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:48:27,24,p2-lease-bench,PC 4,656.7,3s / 3c,YES,PASS,ops=1136 rps=1741.0/s p95=36.62ms dup_grants=0
+17:48:32,24,p2-offline-conflict,PC 5,1643.5,3s / 3c,YES,PASS,reconcile=4.016ms conflicts=1 v7_vs_v8=ok
+17:48:47,24,mute-12s-failover,PC 3,15208.2,3s / 3c,YES,PASS,victim=PC3 survived_ops=283 dup_grants=0
+17:48:49,24,p1+p2-full-e2e,PC 4,2031.1,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+17:48:53,25,p2-discovery,PC 5,991.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:48:59,25,p2-direct-p2p,PC 6,5123.1,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:49:00,25,p2-dissemination,PC 4,627.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:49:01,25,p2-lease-bench,PC 5,731.6,3s / 3c,YES,PASS,ops=1154 rps=1585.9/s p95=38.06ms dup_grants=0
+17:49:06,25,p2-offline-conflict,PC 6,1665.4,3s / 3c,YES,PASS,reconcile=9.316ms conflicts=1 v7_vs_v8=ok
+17:49:21,25,mute-12s-failover,PC 1,14783.7,3s / 3c,YES,PASS,victim=PC1 survived_ops=291 dup_grants=0
+17:49:30,25,p1+p2-full-e2e,PC 5,8007.6,3s / 3c,YES,FAIL,Full 5-stage E2E + 3-node convergence
+17:49:35,26,p2-discovery,PC 6,1035.9,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:49:36,26,p2-direct-p2p,PC 4,612.3,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:49:37,26,p2-dissemination,PC 5,635.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:49:38,26,p2-lease-bench,PC 6,871.5,3s / 3c,YES,PASS,ops=1153 rps=1343.9/s p95=42.48ms dup_grants=0
+17:49:41,26,p2-offline-conflict,PC 4,3137.4,3s / 3c,NO,PASS,reconcile=2.939ms conflicts=1 v7_vs_v8=ok
+17:49:57,26,mute-12s-failover,PC 2,15808.7,3s / 3c,YES,PASS,victim=PC2 survived_ops=294 dup_grants=0
+17:50:02,26,p1+p2-full-e2e,PC 6,3548.3,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+17:50:05,27,p2-discovery,PC 4,971.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:50:07,27,p2-direct-p2p,PC 5,610.5,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:50:08,27,p2-dissemination,PC 6,677.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:50:09,27,p2-lease-bench,PC 4,983.6,3s / 3c,YES,PASS,ops=1167 rps=1192.2/s p95=45.58ms dup_grants=0
+17:50:14,27,p2-offline-conflict,PC 5,1638.0,3s / 3c,YES,PASS,reconcile=2.571ms conflicts=1 v7_vs_v8=ok
+17:50:30,27,mute-12s-failover,PC 3,16409.4,3s / 3c,YES,PASS,victim=PC3 survived_ops=301 dup_grants=0
+17:50:32,27,p1+p2-full-e2e,PC 4,2035.4,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+17:50:36,28,p2-discovery,PC 5,993.2,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:50:38,28,p2-direct-p2p,PC 6,623.9,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:50:39,28,p2-dissemination,PC 4,633.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:50:41,28,p2-lease-bench,PC 5,1024.4,3s / 3c,YES,PASS,ops=1177 rps=1153.8/s p95=38.84ms dup_grants=0
+17:50:45,28,p2-offline-conflict,PC 6,1660.6,3s / 3c,YES,PASS,reconcile=2.963ms conflicts=1 v7_vs_v8=ok
+17:51:00,28,mute-12s-failover,PC 1,14730.4,3s / 3c,NO,PASS,victim=PC1 survived_ops=295 dup_grants=0
+17:51:03,28,p1+p2-full-e2e,PC 5,2383.7,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+17:51:08,29,p2-discovery,PC 6,1044.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:51:09,29,p2-direct-p2p,PC 4,610.3,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:51:10,29,p2-dissemination,PC 5,635.1,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:51:11,29,p2-lease-bench,PC 6,897.9,3s / 3c,YES,PASS,ops=1175 rps=1326.3/s p95=44.37ms dup_grants=0
+17:51:14,29,p2-offline-conflict,PC 4,3132.7,3s / 3c,NO,PASS,reconcile=2.108ms conflicts=1 v7_vs_v8=ok
+17:51:30,29,mute-12s-failover,PC 2,15807.0,3s / 3c,YES,PASS,victim=PC2 survived_ops=300 dup_grants=0
+17:51:34,29,p1+p2-full-e2e,PC 6,3544.9,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:51:37,30,p2-discovery,PC 4,971.2,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:51:44,30,p2-direct-p2p,PC 5,5108.6,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:51:45,30,p2-dissemination,PC 6,681.8,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:51:46,30,p2-lease-bench,PC 4,809.9,3s / 3c,YES,PASS,ops=1148 rps=1426.1/s p95=39.75ms dup_grants=0
+17:51:51,30,p2-offline-conflict,PC 5,1965.7,3s / 3c,YES,PASS,reconcile=3.611ms conflicts=1 v7_vs_v8=ok
+17:52:06,30,mute-12s-failover,PC 3,15208.3,3s / 3c,YES,PASS,victim=PC3 survived_ops=308 dup_grants=0
+17:52:10,30,p1+p2-full-e2e,PC 4,3556.4,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+17:52:13,31,p2-discovery,PC 5,997.0,3s / 3c,NO,PASS,20/25 users 3-node presence convergence
+17:52:19,31,p2-direct-p2p,PC 6,5118.9,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:52:20,31,p2-dissemination,PC 4,632.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:52:23,31,p2-lease-bench,PC 5,1044.5,3s / 3c,YES,PASS,ops=1173 rps=1127.9/s p95=42.69ms dup_grants=0
+17:52:27,31,p2-offline-conflict,PC 6,1983.9,3s / 3c,YES,PASS,reconcile=3.952ms conflicts=1 v7_vs_v8=ok
+17:52:42,31,mute-12s-failover,PC 1,14601.2,3s / 3c,YES,PASS,victim=PC1 survived_ops=296 dup_grants=0
+17:52:45,31,p1+p2-full-e2e,PC 5,2036.3,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:52:50,32,p2-discovery,PC 6,1077.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:52:55,32,p2-direct-p2p,PC 4,5109.3,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:52:56,32,p2-dissemination,PC 5,634.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:52:57,32,p2-lease-bench,PC 6,856.2,3s / 3c,YES,PASS,ops=1167 rps=1379.8/s p95=42.19ms dup_grants=0
+17:52:59,32,p2-offline-conflict,PC 4,1638.2,3s / 3c,NO,PASS,reconcile=2.579ms conflicts=1 v7_vs_v8=ok
+17:53:15,32,mute-12s-failover,PC 2,16110.1,3s / 3c,YES,PASS,victim=PC2 survived_ops=305 dup_grants=0
+17:53:18,32,p1+p2-full-e2e,PC 6,2040.7,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+17:53:21,33,p2-discovery,PC 4,959.2,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:53:28,33,p2-direct-p2p,PC 5,5111.0,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:53:30,33,p2-dissemination,PC 6,689.2,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:53:30,33,p2-lease-bench,PC 4,719.9,3s / 3c,YES,PASS,ops=1148 rps=1605.6/s p95=41.45ms dup_grants=0
+17:53:35,33,p2-offline-conflict,PC 5,1639.7,3s / 3c,YES,PASS,reconcile=2.983ms conflicts=1 v7_vs_v8=ok
+17:53:52,33,mute-12s-failover,PC 3,16408.9,3s / 3c,YES,PASS,victim=PC3 survived_ops=295 dup_grants=0
+17:53:55,33,p1+p2-full-e2e,PC 4,3531.9,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:53:59,34,p2-discovery,PC 5,985.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:54:06,34,p2-direct-p2p,PC 6,5115.9,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:54:06,34,p2-dissemination,PC 4,636.1,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:54:08,34,p2-lease-bench,PC 5,704.6,3s / 3c,YES,PASS,ops=1157 rps=1651.6/s p95=42.46ms dup_grants=0
+17:54:15,34,p2-offline-conflict,PC 6,3155.9,3s / 3c,YES,PASS,reconcile=2.707ms conflicts=1 v7_vs_v8=ok
+17:54:29,34,mute-12s-failover,PC 1,14718.3,2s / 3c,NO,PASS,victim=PC1 survived_ops=284 dup_grants=0
+17:54:33,34,p1+p2-full-e2e,PC 5,2034.1,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:54:38,35,p2-discovery,PC 6,1043.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:54:43,35,p2-direct-p2p,PC 4,5106.9,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:54:44,35,p2-dissemination,PC 5,637.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.399 fwd_ovh=4.99
+17:54:46,35,p2-lease-bench,PC 6,932.3,3s / 3c,YES,PASS,ops=1171 rps=1272.3/s p95=40.99ms dup_grants=0
+17:54:48,35,p2-offline-conflict,PC 4,1635.3,3s / 3c,YES,PASS,reconcile=2.188ms conflicts=1 v7_vs_v8=ok
+17:55:04,35,mute-12s-failover,PC 2,16109.1,3s / 3c,YES,PASS,victim=PC2 survived_ops=299 dup_grants=0
+17:55:08,35,p1+p2-full-e2e,PC 6,3543.8,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+17:55:11,36,p2-discovery,PC 4,987.0,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:55:18,36,p2-direct-p2p,PC 5,5109.6,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:55:19,36,p2-dissemination,PC 6,685.6,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:55:20,36,p2-lease-bench,PC 4,922.9,3s / 3c,YES,PASS,ops=1177 rps=1281.2/s p95=42.97ms dup_grants=0
+17:55:27,36,p2-offline-conflict,PC 5,3139.2,3s / 3c,YES,PASS,reconcile=2.375ms conflicts=1 v7_vs_v8=ok
+17:55:43,36,mute-12s-failover,PC 3,16410.0,3s / 3c,YES,PASS,victim=PC3 survived_ops=302 dup_grants=0
+17:55:47,36,p1+p2-full-e2e,PC 4,3534.3,2s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:55:51,37,p2-discovery,PC 5,981.0,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:55:52,37,p2-direct-p2p,PC 6,13.4,3s / 3c,NO,FAIL,Direct UDP P2P peer exchange
+17:55:53,37,p2-dissemination,PC 4,629.6,3s / 3c,NO,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:55:55,37,p2-lease-bench,PC 5,813.7,3s / 3c,NO,PASS,ops=1143 rps=1410.1/s p95=35.67ms dup_grants=0
+17:55:59,37,p2-offline-conflict,PC 6,1665.9,3s / 3c,NO,PASS,reconcile=2.601ms conflicts=1 v7_vs_v8=ok
+17:56:14,37,mute-12s-failover,PC 1,14650.1,3s / 3c,NO,PASS,victim=PC1 survived_ops=287 dup_grants=0
+17:56:19,37,p1+p2-full-e2e,PC 5,3535.3,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:56:23,38,p2-discovery,PC 6,1033.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:56:24,38,p2-direct-p2p,PC 4,609.9,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:56:26,38,p2-dissemination,PC 5,637.2,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:56:27,38,p2-lease-bench,PC 6,859.0,3s / 3c,YES,PASS,ops=1139 rps=1345.5/s p95=38.41ms dup_grants=0
+17:56:30,38,p2-offline-conflict,PC 4,3136.1,3s / 3c,YES,PASS,reconcile=1.988ms conflicts=1 v7_vs_v8=ok
+17:56:46,38,mute-12s-failover,PC 2,15509.1,3s / 3c,YES,PASS,victim=PC2 survived_ops=295 dup_grants=0
+17:56:49,38,p1+p2-full-e2e,PC 6,2048.9,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:56:52,39,p2-discovery,PC 4,952.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:56:59,39,p2-direct-p2p,PC 5,5108.8,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:57:00,39,p2-dissemination,PC 6,666.6,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.399 fwd_ovh=4.99
+17:57:01,39,p2-lease-bench,PC 4,839.8,3s / 3c,YES,PASS,ops=1160 rps=1387.2/s p95=38.79ms dup_grants=0
+17:57:06,39,p2-offline-conflict,PC 5,1643.8,3s / 3c,YES,PASS,reconcile=3.415ms conflicts=1 v7_vs_v8=ok
+17:57:20,39,mute-12s-failover,PC 3,14500.3,3s / 3c,YES,PASS,victim=PC3 survived_ops=293 dup_grants=0
+17:57:24,39,p1+p2-full-e2e,PC 4,3532.0,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+17:57:28,40,p2-discovery,PC 5,990.6,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:57:34,40,p2-direct-p2p,PC 6,5118.0,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:57:35,40,p2-dissemination,PC 4,636.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:57:37,40,p2-lease-bench,PC 5,845.2,3s / 3c,YES,PASS,ops=1165 rps=1384.3/s p95=41.05ms dup_grants=0
+17:57:41,40,p2-offline-conflict,PC 6,1664.1,3s / 3c,YES,PASS,reconcile=4.528ms conflicts=1 v7_vs_v8=ok
+17:57:56,40,mute-12s-failover,PC 1,15076.9,3s / 3c,YES,PASS,victim=PC1 survived_ops=315 dup_grants=0
+17:58:01,40,p1+p2-full-e2e,PC 5,3543.8,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+17:58:05,41,p2-discovery,PC 6,1019.2,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:58:10,41,p2-direct-p2p,PC 4,5108.0,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:58:12,41,p2-dissemination,PC 5,632.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:58:13,41,p2-lease-bench,PC 6,815.9,3s / 3c,YES,PASS,ops=1151 rps=1431.1/s p95=43.03ms dup_grants=0
+17:58:17,41,p2-offline-conflict,PC 4,3144.0,3s / 3c,YES,PASS,reconcile=1503.755ms conflicts=1 v7_vs_v8=ok
+17:58:31,41,mute-12s-failover,PC 2,14607.6,3s / 3c,YES,PASS,victim=PC2 survived_ops=313 dup_grants=0
+17:58:40,41,p1+p2-full-e2e,PC 6,8013.1,3s / 3c,YES,FAIL,Full 5-stage E2E + 3-node convergence
+17:58:43,42,p2-discovery,PC 4,965.6,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:58:49,42,p2-direct-p2p,PC 5,5110.2,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+17:58:51,42,p2-dissemination,PC 6,675.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:58:51,42,p2-lease-bench,PC 4,785.8,3s / 3c,YES,PASS,ops=1139 rps=1456.9/s p95=38.5ms dup_grants=0
+17:58:56,42,p2-offline-conflict,PC 5,1644.2,3s / 3c,YES,PASS,reconcile=2.114ms conflicts=1 v7_vs_v8=ok
+17:59:11,42,mute-12s-failover,PC 3,14500.2,3s / 3c,YES,PASS,victim=PC3 survived_ops=284 dup_grants=0
+17:59:19,42,p1+p2-full-e2e,PC 4,8004.5,3s / 3c,YES,FAIL,Full 5-stage E2E + 3-node convergence
+17:59:22,43,p2-discovery,PC 5,989.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:59:24,43,p2-direct-p2p,PC 6,623.5,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:59:24,43,p2-dissemination,PC 4,635.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+17:59:26,43,p2-lease-bench,PC 5,847.4,3s / 3c,YES,PASS,ops=1165 rps=1382.7/s p95=44.46ms dup_grants=0
+17:59:33,43,p2-offline-conflict,PC 6,3161.2,3s / 3c,YES,PASS,reconcile=3.853ms conflicts=1 v7_vs_v8=ok
+17:59:48,43,mute-12s-failover,PC 1,15233.1,3s / 3c,YES,PASS,victim=PC1 survived_ops=293 dup_grants=0
+17:59:51,43,p1+p2-full-e2e,PC 5,2374.9,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+17:59:56,44,p2-discovery,PC 6,1032.0,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+17:59:56,44,p2-direct-p2p,PC 4,611.1,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+17:59:58,44,p2-dissemination,PC 5,630.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:00:00,44,p2-lease-bench,PC 6,776.0,3s / 3c,YES,PASS,ops=1163 rps=1521.7/s p95=37.49ms dup_grants=0
+18:00:03,44,p2-offline-conflict,PC 4,3131.9,3s / 3c,NO,PASS,reconcile=1.803ms conflicts=1 v7_vs_v8=ok
+18:00:17,44,mute-12s-failover,PC 2,14607.1,3s / 3c,YES,PASS,victim=PC2 survived_ops=319 dup_grants=0
+18:00:22,44,p1+p2-full-e2e,PC 6,3547.5,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:00:25,45,p2-discovery,PC 4,984.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:00:31,45,p2-direct-p2p,PC 5,5108.7,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:00:33,45,p2-dissemination,PC 6,674.1,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:00:34,45,p2-lease-bench,PC 4,846.3,3s / 3c,YES,PASS,ops=1146 rps=1363.0/s p95=41.48ms dup_grants=0
+18:00:38,45,p2-offline-conflict,PC 5,1982.4,3s / 3c,YES,PASS,reconcile=5.849ms conflicts=1 v7_vs_v8=ok
+18:00:55,45,mute-12s-failover,PC 3,16709.6,3s / 3c,YES,PASS,victim=PC3 survived_ops=299 dup_grants=0
+18:00:59,45,p1+p2-full-e2e,PC 4,3538.8,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:01:02,46,p2-discovery,PC 5,988.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:01:09,46,p2-direct-p2p,PC 6,5116.5,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:01:10,46,p2-dissemination,PC 4,634.2,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:01:11,46,p2-lease-bench,PC 5,708.6,3s / 3c,YES,PASS,ops=1137 rps=1614.0/s p95=38.36ms dup_grants=0
+18:01:16,46,p2-offline-conflict,PC 6,1661.6,3s / 3c,YES,PASS,reconcile=5.735ms conflicts=1 v7_vs_v8=ok
+18:01:31,46,mute-12s-failover,PC 1,14658.7,3s / 3c,NO,PASS,victim=PC1 survived_ops=290 dup_grants=0
+18:01:35,46,p1+p2-full-e2e,PC 5,3536.6,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:01:40,47,p2-discovery,PC 6,1020.4,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:01:45,47,p2-direct-p2p,PC 4,5108.0,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:01:46,47,p2-dissemination,PC 5,629.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:01:48,47,p2-lease-bench,PC 6,786.9,3s / 3c,YES,PASS,ops=1153 rps=1485.8/s p95=40.76ms dup_grants=0
+18:01:50,47,p2-offline-conflict,PC 4,1643.3,3s / 3c,YES,PASS,reconcile=6.361ms conflicts=1 v7_vs_v8=ok
+18:02:06,47,mute-12s-failover,PC 2,15808.0,3s / 3c,YES,PASS,victim=PC2 survived_ops=291 dup_grants=0
+18:02:09,47,p1+p2-full-e2e,PC 6,2050.1,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:02:12,48,p2-discovery,PC 4,962.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:02:19,48,p2-direct-p2p,PC 5,5108.6,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:02:20,48,p2-dissemination,PC 6,673.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:02:21,48,p2-lease-bench,PC 4,922.9,3s / 3c,YES,PASS,ops=1175 rps=1279.8/s p95=42.85ms dup_grants=0
+18:02:26,48,p2-offline-conflict,PC 5,1644.1,3s / 3c,YES,PASS,reconcile=2.512ms conflicts=1 v7_vs_v8=ok
+18:02:41,48,mute-12s-failover,PC 3,15507.6,3s / 3c,YES,PASS,victim=PC3 survived_ops=308 dup_grants=0
+18:02:45,48,p1+p2-full-e2e,PC 4,3530.7,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:02:49,49,p2-discovery,PC 5,991.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:02:55,49,p2-direct-p2p,PC 6,5117.5,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:02:56,49,p2-dissemination,PC 4,635.6,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:02:58,49,p2-lease-bench,PC 5,707.8,3s / 3c,YES,PASS,ops=1121 rps=1592.8/s p95=34.77ms dup_grants=0
+18:03:04,49,p2-offline-conflict,PC 6,3157.7,3s / 3c,YES,PASS,reconcile=4.025ms conflicts=1 v7_vs_v8=ok
+18:03:19,49,mute-12s-failover,PC 1,15015.5,3s / 3c,NO,PASS,victim=PC1 survived_ops=299 dup_grants=0
+18:03:24,49,p1+p2-full-e2e,PC 5,3538.7,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:03:28,50,p2-discovery,PC 6,1031.4,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:03:29,50,p2-direct-p2p,PC 4,610.3,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:03:31,50,p2-dissemination,PC 5,636.8,3s / 3c,NO,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:03:32,50,p2-lease-bench,PC 6,733.1,3s / 3c,NO,PASS,ops=1145 rps=1585.4/s p95=36.54ms dup_grants=0
+18:03:34,50,p2-offline-conflict,PC 4,1969.8,3s / 3c,NO,PASS,reconcile=4.218ms conflicts=1 v7_vs_v8=ok
+18:03:50,50,mute-12s-failover,PC 2,15507.9,3s / 3c,NO,PASS,victim=PC2 survived_ops=287 dup_grants=0
+18:03:55,50,p1+p2-full-e2e,PC 6,3545.4,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:03:58,51,p2-discovery,PC 4,996.0,3s / 3c,NO,PASS,20/25 users 3-node presence convergence
+18:04:04,51,p2-direct-p2p,PC 5,5109.2,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:04:05,51,p2-dissemination,PC 6,676.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:04:06,51,p2-lease-bench,PC 4,764.0,3s / 3c,YES,PASS,ops=1147 rps=1510.4/s p95=40.54ms dup_grants=0
+18:04:13,51,p2-offline-conflict,PC 5,3141.2,3s / 3c,YES,PASS,reconcile=2.207ms conflicts=1 v7_vs_v8=ok
+18:04:29,51,mute-12s-failover,PC 3,15808.7,3s / 3c,YES,PASS,victim=PC3 survived_ops=288 dup_grants=0
+18:04:32,51,p1+p2-full-e2e,PC 4,3535.0,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:04:36,52,p2-discovery,PC 5,995.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:04:43,52,p2-direct-p2p,PC 6,5118.8,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:04:43,52,p2-dissemination,PC 4,641.1,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:04:46,52,p2-lease-bench,PC 5,1155.5,3s / 3c,YES,PASS,ops=1167 rps=1013.8/s p95=41.93ms dup_grants=0
+18:04:51,52,p2-offline-conflict,PC 6,1654.8,3s / 3c,YES,PASS,reconcile=3.518ms conflicts=1 v7_vs_v8=ok
+18:05:05,52,mute-12s-failover,PC 1,14698.7,3s / 3c,YES,PASS,victim=PC1 survived_ops=284 dup_grants=0
+18:05:10,52,p1+p2-full-e2e,PC 5,3536.3,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:05:15,53,p2-discovery,PC 6,1032.9,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:05:20,53,p2-direct-p2p,PC 4,5109.0,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:05:21,53,p2-dissemination,PC 5,635.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:05:23,53,p2-lease-bench,PC 6,772.6,3s / 3c,YES,PASS,ops=1148 rps=1512.5/s p95=40.84ms dup_grants=0
+18:05:24,53,p2-offline-conflict,PC 4,1639.2,3s / 3c,YES,PASS,reconcile=3.018ms conflicts=1 v7_vs_v8=ok
+18:05:40,53,mute-12s-failover,PC 2,15809.4,3s / 3c,YES,PASS,victim=PC2 survived_ops=315 dup_grants=0
+18:05:45,53,p1+p2-full-e2e,PC 6,3542.3,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:05:48,54,p2-discovery,PC 4,958.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:05:54,54,p2-direct-p2p,PC 5,5107.6,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:05:56,54,p2-dissemination,PC 6,671.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:05:57,54,p2-lease-bench,PC 4,789.9,3s / 3c,YES,PASS,ops=1143 rps=1455.1/s p95=39.91ms dup_grants=0
+18:06:01,54,p2-offline-conflict,PC 5,1649.9,3s / 3c,YES,PASS,reconcile=10.836ms conflicts=1 v7_vs_v8=ok
+18:06:17,54,mute-12s-failover,PC 3,15808.1,3s / 3c,YES,PASS,victim=PC3 survived_ops=298 dup_grants=0
+18:06:20,54,p1+p2-full-e2e,PC 4,3536.6,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:06:25,55,p2-discovery,PC 5,1010.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:06:32,55,p2-direct-p2p,PC 6,5120.8,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:06:33,55,p2-dissemination,PC 4,632.1,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:06:34,55,p2-lease-bench,PC 5,647.7,3s / 3c,YES,PASS,ops=1143 rps=1778.7/s p95=40.68ms dup_grants=0
+18:06:39,55,p2-offline-conflict,PC 6,1991.5,3s / 3c,YES,PASS,reconcile=4.749ms conflicts=1 v7_vs_v8=ok
+18:06:54,55,mute-12s-failover,PC 1,14724.9,3s / 3c,YES,PASS,victim=PC1 survived_ops=303 dup_grants=0
+18:06:58,55,p1+p2-full-e2e,PC 5,3533.2,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:07:03,56,p2-discovery,PC 6,1028.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:07:08,56,p2-direct-p2p,PC 4,5107.9,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:07:10,56,p2-dissemination,PC 5,634.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:07:12,56,p2-lease-bench,PC 6,716.7,3s / 3c,YES,PASS,ops=1148 rps=1627.3/s p95=40.51ms dup_grants=0
+18:07:15,56,p2-offline-conflict,PC 4,3138.0,2s / 3c,NO,PASS,reconcile=2.608ms conflicts=1 v7_vs_v8=ok
+18:07:30,56,mute-12s-failover,PC 2,14907.3,3s / 3c,YES,PASS,victim=PC2 survived_ops=302 dup_grants=0
+18:07:39,56,p1+p2-full-e2e,PC 6,8013.4,3s / 3c,YES,FAIL,Full 5-stage E2E + 3-node convergence
+18:07:42,57,p2-discovery,PC 4,966.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:07:43,57,p2-direct-p2p,PC 5,6.1,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:07:45,57,p2-dissemination,PC 6,672.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:07:46,57,p2-lease-bench,PC 4,855.9,3s / 3c,YES,PASS,ops=1174 rps=1379.5/s p95=45.79ms dup_grants=0
+18:07:52,57,p2-offline-conflict,PC 5,3138.5,3s / 3c,YES,PASS,reconcile=2.042ms conflicts=1 v7_vs_v8=ok
+18:08:08,57,mute-12s-failover,PC 3,15810.0,3s / 3c,YES,PASS,victim=PC3 survived_ops=298 dup_grants=0
+18:08:16,57,p1+p2-full-e2e,PC 4,8006.8,3s / 3c,YES,FAIL,Full 5-stage E2E + 3-node convergence
+18:08:19,58,p2-discovery,PC 5,984.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:08:21,58,p2-direct-p2p,PC 6,622.1,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:08:22,58,p2-dissemination,PC 4,636.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:08:25,58,p2-lease-bench,PC 5,1042.4,3s / 3c,YES,PASS,ops=1171 rps=1128.1/s p95=34.75ms dup_grants=0
+18:08:29,58,p2-offline-conflict,PC 6,1661.7,3s / 3c,YES,PASS,reconcile=4.011ms conflicts=1 v7_vs_v8=ok
+18:08:44,58,mute-12s-failover,PC 1,14693.2,3s / 3c,NO,PASS,victim=PC1 survived_ops=301 dup_grants=0
+18:08:48,58,p1+p2-full-e2e,PC 5,2031.5,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:08:52,59,p2-discovery,PC 6,1031.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:08:53,59,p2-direct-p2p,PC 4,610.9,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:08:54,59,p2-dissemination,PC 5,639.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:08:57,59,p2-lease-bench,PC 6,752.9,3s / 3c,YES,PASS,ops=1154 rps=1556.7/s p95=42.02ms dup_grants=0
+18:08:58,59,p2-offline-conflict,PC 4,1634.1,3s / 3c,YES,PASS,reconcile=1.591ms conflicts=1 v7_vs_v8=ok
+18:09:14,59,mute-12s-failover,PC 2,15509.9,3s / 3c,YES,PASS,victim=PC2 survived_ops=304 dup_grants=0
+18:09:18,59,p1+p2-full-e2e,PC 6,2059.8,2s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:09:21,60,p2-discovery,PC 4,969.6,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:09:28,60,p2-direct-p2p,PC 5,5109.0,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:09:30,60,p2-dissemination,PC 6,666.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:09:30,60,p2-lease-bench,PC 4,809.0,3s / 3c,YES,PASS,ops=1167 rps=1452.5/s p95=39.91ms dup_grants=0
+18:09:35,60,p2-offline-conflict,PC 5,1640.0,3s / 3c,YES,PASS,reconcile=2.653ms conflicts=1 v7_vs_v8=ok
+18:09:51,60,mute-12s-failover,PC 3,16109.6,3s / 3c,YES,PASS,victim=PC3 survived_ops=292 dup_grants=0
+18:09:54,60,p1+p2-full-e2e,PC 4,3533.1,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:09:58,61,p2-discovery,PC 5,988.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:10:05,61,p2-direct-p2p,PC 6,5116.7,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:10:05,61,p2-dissemination,PC 4,629.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:10:07,61,p2-lease-bench,PC 5,959.8,3s / 3c,YES,PASS,ops=1144 rps=1197.8/s p95=40.59ms dup_grants=0
+18:10:14,61,p2-offline-conflict,PC 6,3154.9,3s / 3c,YES,PASS,reconcile=3.167ms conflicts=1 v7_vs_v8=ok
+18:10:29,61,mute-12s-failover,PC 1,15068.2,3s / 3c,YES,PASS,victim=PC1 survived_ops=288 dup_grants=0
+18:10:33,61,p1+p2-full-e2e,PC 5,2038.8,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:10:38,62,p2-discovery,PC 6,1030.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:10:38,62,p2-direct-p2p,PC 4,5.3,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:10:40,62,p2-dissemination,PC 5,633.1,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:10:42,62,p2-lease-bench,PC 6,765.7,3s / 3c,YES,PASS,ops=1158 rps=1536.1/s p95=38.82ms dup_grants=0
+18:10:45,62,p2-offline-conflict,PC 4,3136.3,3s / 3c,YES,PASS,reconcile=2.092ms conflicts=1 v7_vs_v8=ok
+18:11:01,62,mute-12s-failover,PC 2,15807.6,3s / 3c,YES,PASS,victim=PC2 survived_ops=295 dup_grants=0
+18:11:05,62,p1+p2-full-e2e,PC 6,2042.7,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:11:08,63,p2-discovery,PC 4,962.9,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:11:09,63,p2-direct-p2p,PC 5,6.0,3s / 3c,NO,FAIL,Direct UDP P2P peer exchange
+18:11:11,63,p2-dissemination,PC 6,679.3,3s / 3c,NO,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:11:12,63,p2-lease-bench,PC 4,929.0,3s / 3c,NO,PASS,ops=1152 rps=1246.7/s p95=36.87ms dup_grants=0
+18:11:17,63,p2-offline-conflict,PC 5,1649.0,3s / 3c,NO,PASS,reconcile=5.598ms conflicts=1 v7_vs_v8=ok
+18:11:33,63,mute-12s-failover,PC 3,15810.2,3s / 3c,NO,PASS,victim=PC3 survived_ops=297 dup_grants=0
+18:11:36,63,p1+p2-full-e2e,PC 4,3532.7,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:11:40,64,p2-discovery,PC 5,997.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:11:47,64,p2-direct-p2p,PC 6,5121.1,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:11:48,64,p2-dissemination,PC 4,637.1,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:11:49,64,p2-lease-bench,PC 5,790.0,3s / 3c,YES,PASS,ops=1153 rps=1468.4/s p95=44.06ms dup_grants=0
+18:11:56,64,p2-offline-conflict,PC 6,3159.3,3s / 3c,YES,PASS,reconcile=3.022ms conflicts=1 v7_vs_v8=ok
+18:12:11,64,mute-12s-failover,PC 1,14678.4,3s / 3c,YES,PASS,victim=PC1 survived_ops=288 dup_grants=0
+18:12:14,64,p1+p2-full-e2e,PC 5,2037.1,2s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:12:19,65,p2-discovery,PC 6,1038.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:12:24,65,p2-direct-p2p,PC 4,5110.2,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:12:26,65,p2-dissemination,PC 5,636.2,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:12:28,65,p2-lease-bench,PC 6,745.2,3s / 3c,YES,PASS,ops=1158 rps=1575.3/s p95=37.13ms dup_grants=0
+18:12:31,65,p2-offline-conflict,PC 4,3139.2,3s / 3c,NO,PASS,reconcile=2.458ms conflicts=1 v7_vs_v8=ok
+18:12:47,65,mute-12s-failover,PC 2,15807.9,3s / 3c,YES,PASS,victim=PC2 survived_ops=287 dup_grants=0
+18:12:52,65,p1+p2-full-e2e,PC 6,3541.8,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:12:55,66,p2-discovery,PC 4,956.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:13:02,66,p2-direct-p2p,PC 5,5108.4,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:13:03,66,p2-dissemination,PC 6,676.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:13:04,66,p2-lease-bench,PC 4,615.8,3s / 3c,YES,PASS,ops=1140 rps=1866.8/s p95=36.52ms dup_grants=0
+18:13:10,66,p2-offline-conflict,PC 5,3141.1,3s / 3c,YES,PASS,reconcile=3.099ms conflicts=1 v7_vs_v8=ok
+18:13:26,66,mute-12s-failover,PC 3,16110.6,3s / 3c,YES,PASS,victim=PC3 survived_ops=292 dup_grants=0
+18:13:28,66,p1+p2-full-e2e,PC 4,2033.6,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:13:32,67,p2-discovery,PC 5,996.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:13:38,67,p2-direct-p2p,PC 6,5116.1,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:13:39,67,p2-dissemination,PC 4,630.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:13:40,67,p2-lease-bench,PC 5,752.0,3s / 3c,YES,PASS,ops=1150 rps=1537.6/s p95=41.18ms dup_grants=0
+18:13:47,67,p2-offline-conflict,PC 6,3162.1,3s / 3c,YES,PASS,reconcile=3.104ms conflicts=1 v7_vs_v8=ok
+18:14:02,67,mute-12s-failover,PC 1,14700.5,3s / 3c,YES,PASS,victim=PC1 survived_ops=286 dup_grants=0
+18:14:05,67,p1+p2-full-e2e,PC 5,2033.8,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:14:10,68,p2-discovery,PC 6,1033.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:14:16,68,p2-direct-p2p,PC 4,5109.2,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:14:17,68,p2-dissemination,PC 5,630.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:14:19,68,p2-lease-bench,PC 6,778.3,3s / 3c,YES,PASS,ops=1154 rps=1504.7/s p95=43.12ms dup_grants=0
+18:14:23,68,p2-offline-conflict,PC 4,3137.7,3s / 3c,NO,PASS,reconcile=2.345ms conflicts=1 v7_vs_v8=ok
+18:14:38,68,mute-12s-failover,PC 2,15808.3,3s / 3c,YES,PASS,victim=PC2 survived_ops=310 dup_grants=0
+18:14:43,68,p1+p2-full-e2e,PC 6,3554.2,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:14:46,69,p2-discovery,PC 4,987.4,3s / 3c,NO,PASS,20/25 users 3-node presence convergence
+18:14:53,69,p2-direct-p2p,PC 5,5107.8,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:14:55,69,p2-dissemination,PC 6,679.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:14:56,69,p2-lease-bench,PC 4,892.6,3s / 3c,YES,PASS,ops=1154 rps=1297.5/s p95=40.42ms dup_grants=0
+18:15:01,69,p2-offline-conflict,PC 5,1645.4,3s / 3c,YES,PASS,reconcile=2.675ms conflicts=1 v7_vs_v8=ok
+18:15:18,69,mute-12s-failover,PC 3,16108.6,3s / 3c,YES,PASS,victim=PC3 survived_ops=302 dup_grants=0
+18:15:20,69,p1+p2-full-e2e,PC 4,2033.2,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:15:25,70,p2-discovery,PC 5,1001.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:15:32,70,p2-direct-p2p,PC 6,5118.7,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:15:32,70,p2-dissemination,PC 4,632.8,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:15:34,70,p2-lease-bench,PC 5,700.6,3s / 3c,YES,PASS,ops=1146 rps=1646.5/s p95=38.69ms dup_grants=0
+18:15:41,70,p2-offline-conflict,PC 6,3156.6,3s / 3c,YES,PASS,reconcile=2.622ms conflicts=1 v7_vs_v8=ok
+18:15:55,70,mute-12s-failover,PC 1,14861.9,3s / 3c,YES,PASS,victim=PC1 survived_ops=301 dup_grants=0
+18:16:00,70,p1+p2-full-e2e,PC 5,2058.2,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:16:05,71,p2-discovery,PC 6,1058.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:16:05,71,p2-direct-p2p,PC 4,610.1,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:16:06,71,p2-dissemination,PC 5,635.5,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:16:08,71,p2-lease-bench,PC 6,995.0,3s / 3c,NO,PASS,ops=1171 rps=1191.6/s p95=41.9ms dup_grants=0
+18:16:09,71,p2-offline-conflict,PC 4,1625.6,3s / 3c,NO,PASS,reconcile=1505.08ms conflicts=1 v7_vs_v8=ok
+18:16:26,71,mute-12s-failover,PC 2,16408.8,3s / 3c,NO,PASS,victim=PC2 survived_ops=305 dup_grants=0
+18:16:30,71,p1+p2-full-e2e,PC 6,2046.6,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:16:33,72,p2-discovery,PC 4,960.7,3s / 3c,NO,PASS,20/25 users 3-node presence convergence
+18:16:40,72,p2-direct-p2p,PC 5,5109.8,3s / 3c,NO,FAIL,Direct UDP P2P peer exchange
+18:16:42,72,p2-dissemination,PC 6,678.6,3s / 3c,NO,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:16:43,72,p2-lease-bench,PC 4,703.4,3s / 3c,NO,PASS,ops=1151 rps=1644.8/s p95=43.32ms dup_grants=0
+18:16:48,72,p2-offline-conflict,PC 5,1642.5,3s / 3c,NO,PASS,reconcile=2.338ms conflicts=1 v7_vs_v8=ok
+18:17:03,72,mute-12s-failover,PC 3,15207.6,3s / 3c,NO,PASS,victim=PC3 survived_ops=289 dup_grants=0
+18:17:05,72,p1+p2-full-e2e,PC 4,2036.0,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:17:10,73,p2-discovery,PC 5,1005.6,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:17:11,73,p2-direct-p2p,PC 6,620.7,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:17:11,73,p2-dissemination,PC 4,633.2,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:17:13,73,p2-lease-bench,PC 5,805.4,3s / 3c,YES,PASS,ops=1177 rps=1469.1/s p95=35.54ms dup_grants=0
+18:17:19,73,p2-offline-conflict,PC 6,3162.2,3s / 3c,YES,PASS,reconcile=3.143ms conflicts=1 v7_vs_v8=ok
+18:17:34,73,mute-12s-failover,PC 1,14646.8,3s / 3c,YES,PASS,victim=PC1 survived_ops=284 dup_grants=0
+18:17:37,73,p1+p2-full-e2e,PC 5,2035.3,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:17:42,74,p2-discovery,PC 6,1029.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:17:42,74,p2-direct-p2p,PC 4,612.9,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:17:44,74,p2-dissemination,PC 5,631.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:17:45,74,p2-lease-bench,PC 6,788.1,3s / 3c,YES,PASS,ops=1154 rps=1489.4/s p95=44.75ms dup_grants=0
+18:17:47,74,p2-offline-conflict,PC 4,1639.2,3s / 3c,YES,PASS,reconcile=3.431ms conflicts=1 v7_vs_v8=ok
+18:18:03,74,mute-12s-failover,PC 2,16409.4,3s / 3c,YES,PASS,victim=PC2 survived_ops=303 dup_grants=0
+18:18:07,74,p1+p2-full-e2e,PC 6,2048.2,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:18:10,75,p2-discovery,PC 4,961.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:18:17,75,p2-direct-p2p,PC 5,5109.7,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:18:19,75,p2-dissemination,PC 6,684.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:18:20,75,p2-lease-bench,PC 4,700.1,3s / 3c,YES,PASS,ops=1156 rps=1659.6/s p95=45.38ms dup_grants=0
+18:18:25,75,p2-offline-conflict,PC 5,1645.4,3s / 3c,YES,PASS,reconcile=4.069ms conflicts=1 v7_vs_v8=ok
+18:18:41,75,mute-12s-failover,PC 3,16409.0,3s / 3c,YES,PASS,victim=PC3 survived_ops=279 dup_grants=0
+18:18:43,75,p1+p2-full-e2e,PC 4,2035.6,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:18:47,76,p2-discovery,PC 5,998.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:18:53,76,p2-direct-p2p,PC 6,5117.1,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:18:54,76,p2-dissemination,PC 4,637.8,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:18:55,76,p2-lease-bench,PC 5,908.2,3s / 3c,YES,PASS,ops=1161 rps=1284.7/s p95=39.61ms dup_grants=0
+18:18:59,76,p2-offline-conflict,PC 6,1665.5,3s / 3c,YES,PASS,reconcile=5.545ms conflicts=1 v7_vs_v8=ok
+18:19:14,76,mute-12s-failover,PC 1,14699.4,3s / 3c,YES,PASS,victim=PC1 survived_ops=311 dup_grants=0
+18:19:23,76,p1+p2-full-e2e,PC 5,8007.2,3s / 3c,YES,FAIL,Full 5-stage E2E + 3-node convergence
+18:19:27,77,p2-discovery,PC 6,1060.0,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:19:28,77,p2-direct-p2p,PC 4,611.5,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:19:30,77,p2-dissemination,PC 5,636.5,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:19:31,77,p2-lease-bench,PC 6,874.0,3s / 3c,YES,PASS,ops=1156 rps=1342.2/s p95=38.59ms dup_grants=0
+18:19:33,77,p2-offline-conflict,PC 4,1639.4,3s / 3c,YES,PASS,reconcile=1.986ms conflicts=1 v7_vs_v8=ok
+18:19:49,77,mute-12s-failover,PC 2,16109.8,3s / 3c,YES,PASS,victim=PC2 survived_ops=298 dup_grants=0
+18:19:52,77,p1+p2-full-e2e,PC 6,2046.9,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:19:55,78,p2-discovery,PC 4,957.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:20:02,78,p2-direct-p2p,PC 5,5110.0,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:20:03,78,p2-dissemination,PC 6,670.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:20:04,78,p2-lease-bench,PC 4,773.0,3s / 3c,YES,PASS,ops=1153 rps=1498.4/s p95=41.79ms dup_grants=0
+18:20:11,78,p2-offline-conflict,PC 5,3142.6,3s / 3c,YES,PASS,reconcile=2.918ms conflicts=1 v7_vs_v8=ok
+18:20:27,78,mute-12s-failover,PC 3,15506.5,3s / 3c,YES,PASS,victim=PC3 survived_ops=307 dup_grants=0
+18:20:30,78,p1+p2-full-e2e,PC 4,3532.2,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:20:35,79,p2-discovery,PC 5,1007.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:20:37,79,p2-direct-p2p,PC 6,619.5,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:20:37,79,p2-dissemination,PC 4,632.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:20:39,79,p2-lease-bench,PC 5,582.9,3s / 3c,YES,PASS,ops=1133 rps=1960.7/s p95=35.28ms dup_grants=0
+18:20:43,79,p2-offline-conflict,PC 6,1662.4,3s / 3c,YES,PASS,reconcile=3.904ms conflicts=1 v7_vs_v8=ok
+18:20:58,79,mute-12s-failover,PC 1,14620.2,3s / 3c,YES,PASS,victim=PC1 survived_ops=286 dup_grants=0
+18:21:03,79,p1+p2-full-e2e,PC 5,3534.4,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:21:08,80,p2-discovery,PC 6,1043.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:21:08,80,p2-direct-p2p,PC 4,610.1,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:21:10,80,p2-dissemination,PC 5,632.6,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:21:12,80,p2-lease-bench,PC 6,904.1,3s / 3c,YES,PASS,ops=1150 rps=1288.0/s p95=42.21ms dup_grants=0
+18:21:13,80,p2-offline-conflict,PC 4,1638.6,3s / 3c,YES,PASS,reconcile=2.401ms conflicts=1 v7_vs_v8=ok
+18:21:29,80,mute-12s-failover,PC 2,16109.8,3s / 3c,YES,PASS,victim=PC2 survived_ops=279 dup_grants=0
+18:21:33,80,p1+p2-full-e2e,PC 6,2040.3,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:21:36,81,p2-discovery,PC 4,965.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:21:42,81,p2-direct-p2p,PC 5,5109.5,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:21:44,81,p2-dissemination,PC 6,679.5,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:21:44,81,p2-lease-bench,PC 4,675.2,3s / 3c,YES,PASS,ops=1136 rps=1691.7/s p95=38.72ms dup_grants=0
+18:21:49,81,p2-offline-conflict,PC 5,1964.2,3s / 3c,YES,PASS,reconcile=3.48ms conflicts=1 v7_vs_v8=ok
+18:22:06,81,mute-12s-failover,PC 3,16408.9,3s / 3c,YES,PASS,victim=PC3 survived_ops=316 dup_grants=0
+18:22:09,81,p1+p2-full-e2e,PC 4,3532.9,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:22:13,82,p2-discovery,PC 5,991.6,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:22:20,82,p2-direct-p2p,PC 6,5121.2,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:22:20,82,p2-dissemination,PC 4,634.8,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:22:23,82,p2-lease-bench,PC 5,664.5,3s / 3c,YES,PASS,ops=1148 rps=1739.5/s p95=39.96ms dup_grants=0
+18:22:27,82,p2-offline-conflict,PC 6,1667.1,3s / 3c,YES,PASS,reconcile=2.954ms conflicts=1 v7_vs_v8=ok
+18:22:42,82,mute-12s-failover,PC 1,14732.0,3s / 3c,NO,PASS,victim=PC1 survived_ops=288 dup_grants=0
+18:22:46,82,p1+p2-full-e2e,PC 5,2368.5,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:22:50,83,p2-discovery,PC 6,1026.9,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:22:55,83,p2-direct-p2p,PC 4,5109.3,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:22:57,83,p2-dissemination,PC 5,634.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:22:58,83,p2-lease-bench,PC 6,647.3,3s / 3c,YES,PASS,ops=1141 rps=1791.6/s p95=37.97ms dup_grants=0
+18:23:01,83,p2-offline-conflict,PC 4,3138.5,3s / 3c,NO,PASS,reconcile=2.314ms conflicts=1 v7_vs_v8=ok
+18:23:16,83,mute-12s-failover,PC 2,14609.0,3s / 3c,YES,PASS,victim=PC2 survived_ops=292 dup_grants=0
+18:23:20,83,p1+p2-full-e2e,PC 6,3545.6,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:23:23,84,p2-discovery,PC 4,967.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:23:30,84,p2-direct-p2p,PC 5,5107.8,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:23:31,84,p2-dissemination,PC 6,665.6,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:23:32,84,p2-lease-bench,PC 4,787.7,3s / 3c,YES,PASS,ops=1162 rps=1483.0/s p95=38.17ms dup_grants=0
+18:23:39,84,p2-offline-conflict,PC 5,3138.4,3s / 3c,YES,PASS,reconcile=2.991ms conflicts=1 v7_vs_v8=ok
+18:23:55,84,mute-12s-failover,PC 3,16708.7,3s / 3c,YES,PASS,victim=PC3 survived_ops=297 dup_grants=0
+18:23:59,84,p1+p2-full-e2e,PC 4,3532.6,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:24:03,85,p2-discovery,PC 5,996.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:24:04,85,p2-direct-p2p,PC 6,621.0,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:24:05,85,p2-dissemination,PC 4,631.8,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:24:07,85,p2-lease-bench,PC 5,708.6,3s / 3c,YES,PASS,ops=1143 rps=1623.7/s p95=39.29ms dup_grants=0
+18:24:11,85,p2-offline-conflict,PC 6,1670.4,3s / 3c,YES,PASS,reconcile=6.689ms conflicts=1 v7_vs_v8=ok
+18:24:26,85,mute-12s-failover,PC 1,14723.1,3s / 3c,YES,PASS,victim=PC1 survived_ops=306 dup_grants=0
+18:24:30,85,p1+p2-full-e2e,PC 5,2037.0,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:24:34,86,p2-discovery,PC 6,1033.4,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:24:35,86,p2-direct-p2p,PC 4,607.9,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:24:37,86,p2-dissemination,PC 5,629.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:24:38,86,p2-lease-bench,PC 6,852.0,3s / 3c,YES,PASS,ops=1135 rps=1349.3/s p95=37.6ms dup_grants=0
+18:24:40,86,p2-offline-conflict,PC 4,1964.5,3s / 3c,NO,PASS,reconcile=3.62ms conflicts=1 v7_vs_v8=ok
+18:24:56,86,mute-12s-failover,PC 2,15507.5,3s / 3c,YES,PASS,victim=PC2 survived_ops=293 dup_grants=0
+18:24:59,86,p1+p2-full-e2e,PC 6,2365.6,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:25:02,87,p2-discovery,PC 4,960.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:25:09,87,p2-direct-p2p,PC 5,5109.8,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:25:10,87,p2-dissemination,PC 6,680.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:25:11,87,p2-lease-bench,PC 4,843.6,3s / 3c,YES,PASS,ops=1163 rps=1384.5/s p95=39.64ms dup_grants=0
+18:25:16,87,p2-offline-conflict,PC 5,1966.9,3s / 3c,YES,PASS,reconcile=3.692ms conflicts=1 v7_vs_v8=ok
+18:25:30,87,mute-12s-failover,PC 3,14607.0,3s / 3c,YES,PASS,victim=PC3 survived_ops=291 dup_grants=0
+18:25:32,87,p1+p2-full-e2e,PC 4,2034.8,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:25:37,88,p2-discovery,PC 5,1006.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:25:43,88,p2-direct-p2p,PC 6,5120.3,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:25:44,88,p2-dissemination,PC 4,631.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:25:46,88,p2-lease-bench,PC 5,744.8,3s / 3c,YES,PASS,ops=1140 rps=1539.3/s p95=39.22ms dup_grants=0
+18:25:51,88,p2-offline-conflict,PC 6,1660.7,3s / 3c,YES,PASS,reconcile=3.246ms conflicts=1 v7_vs_v8=ok
+18:26:05,88,mute-12s-failover,PC 1,14605.6,3s / 3c,YES,PASS,victim=PC1 survived_ops=304 dup_grants=0
+18:26:10,88,p1+p2-full-e2e,PC 5,3534.7,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:26:14,89,p2-discovery,PC 6,1034.2,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:26:20,89,p2-direct-p2p,PC 4,5109.5,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:26:21,89,p2-dissemination,PC 5,637.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:26:23,89,p2-lease-bench,PC 6,875.9,3s / 3c,YES,PASS,ops=1160 rps=1342.3/s p95=36.33ms dup_grants=0
+18:26:26,89,p2-offline-conflict,PC 4,3136.6,3s / 3c,NO,PASS,reconcile=1.636ms conflicts=1 v7_vs_v8=ok
+18:26:40,89,mute-12s-failover,PC 2,14500.2,3s / 3c,YES,PASS,victim=PC2 survived_ops=294 dup_grants=0
+18:26:45,89,p1+p2-full-e2e,PC 6,3548.4,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:26:48,90,p2-discovery,PC 4,964.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:26:54,90,p2-direct-p2p,PC 5,5109.1,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:26:56,90,p2-dissemination,PC 6,674.1,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:26:57,90,p2-lease-bench,PC 4,778.3,3s / 3c,YES,PASS,ops=1162 rps=1500.8/s p95=46.72ms dup_grants=0
+18:27:03,90,p2-offline-conflict,PC 5,3141.0,3s / 3c,YES,PASS,reconcile=2.193ms conflicts=1 v7_vs_v8=ok
+18:27:20,90,mute-12s-failover,PC 3,16708.4,3s / 3c,YES,PASS,victim=PC3 survived_ops=303 dup_grants=0
+18:27:22,90,p1+p2-full-e2e,PC 4,2043.8,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:27:26,91,p2-discovery,PC 5,1004.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:27:33,91,p2-direct-p2p,PC 6,5121.2,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:27:34,91,p2-dissemination,PC 4,631.1,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:27:35,91,p2-lease-bench,PC 5,919.0,3s / 3c,YES,PASS,ops=1146 rps=1254.3/s p95=39.19ms dup_grants=0
+18:27:40,91,p2-offline-conflict,PC 6,1670.8,3s / 3c,YES,PASS,reconcile=3.021ms conflicts=1 v7_vs_v8=ok
+18:27:55,91,mute-12s-failover,PC 1,14653.1,3s / 3c,NO,PASS,victim=PC1 survived_ops=283 dup_grants=0
+18:27:59,91,p1+p2-full-e2e,PC 5,3542.1,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:28:04,92,p2-discovery,PC 6,1035.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:28:09,92,p2-direct-p2p,PC 4,5106.6,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:28:11,92,p2-dissemination,PC 5,636.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:28:13,92,p2-lease-bench,PC 6,830.8,3s / 3c,YES,PASS,ops=1158 rps=1417.3/s p95=41.23ms dup_grants=0
+18:28:16,92,p2-offline-conflict,PC 4,3138.3,3s / 3c,NO,PASS,reconcile=2.329ms conflicts=1 v7_vs_v8=ok
+18:28:32,92,mute-12s-failover,PC 2,16110.6,3s / 3c,YES,PASS,victim=PC2 survived_ops=315 dup_grants=0
+18:28:41,92,p1+p2-full-e2e,PC 6,8013.7,3s / 3c,YES,FAIL,Full 5-stage E2E + 3-node convergence
+18:28:44,93,p2-discovery,PC 4,957.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:28:45,93,p2-direct-p2p,PC 5,611.8,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:28:47,93,p2-dissemination,PC 6,676.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:28:48,93,p2-lease-bench,PC 4,721.0,3s / 3c,YES,PASS,ops=1140 rps=1589.2/s p95=42.85ms dup_grants=0
+18:28:53,93,p2-offline-conflict,PC 5,1641.8,3s / 3c,YES,PASS,reconcile=6.293ms conflicts=1 v7_vs_v8=ok
+18:29:09,93,mute-12s-failover,PC 3,16708.6,3s / 3c,YES,PASS,victim=PC3 survived_ops=313 dup_grants=0
+18:29:13,93,p1+p2-full-e2e,PC 4,3532.3,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:29:17,94,p2-discovery,PC 5,997.0,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:29:18,94,p2-direct-p2p,PC 6,626.2,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:29:19,94,p2-dissemination,PC 4,635.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:29:20,94,p2-lease-bench,PC 5,760.8,3s / 3c,YES,PASS,ops=1157 rps=1529.7/s p95=32.69ms dup_grants=0
+18:29:27,94,p2-offline-conflict,PC 6,3170.4,3s / 3c,YES,PASS,reconcile=1507.436ms conflicts=1 v7_vs_v8=ok
+18:29:42,94,mute-12s-failover,PC 1,15073.2,3s / 3c,YES,PASS,victim=PC1 survived_ops=302 dup_grants=0
+18:29:47,94,p1+p2-full-e2e,PC 5,3545.6,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:29:51,95,p2-discovery,PC 6,1041.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:29:52,95,p2-direct-p2p,PC 4,610.6,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:29:53,95,p2-dissemination,PC 5,630.2,3s / 3c,NO,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:29:55,95,p2-lease-bench,PC 6,848.9,3s / 3c,NO,PASS,ops=1166 rps=1394.1/s p95=46.53ms dup_grants=0
+18:29:58,95,p2-offline-conflict,PC 4,3127.4,3s / 3c,YES,PASS,reconcile=2.228ms conflicts=1 v7_vs_v8=ok
+18:30:15,95,mute-12s-failover,PC 2,16108.2,3s / 3c,YES,PASS,victim=PC2 survived_ops=309 dup_grants=0
+18:30:18,95,p1+p2-full-e2e,PC 6,2047.9,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:30:21,96,p2-discovery,PC 4,963.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:30:23,96,p2-direct-p2p,PC 5,5.4,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:30:24,96,p2-dissemination,PC 6,683.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:30:25,96,p2-lease-bench,PC 4,976.7,3s / 3c,NO,PASS,ops=1163 rps=1195.7/s p95=42.42ms dup_grants=0
+18:30:30,96,p2-offline-conflict,PC 5,1974.8,3s / 3c,YES,PASS,reconcile=3.674ms conflicts=1 v7_vs_v8=ok
+18:30:45,96,mute-12s-failover,PC 3,15808.4,3s / 3c,YES,PASS,victim=PC3 survived_ops=308 dup_grants=0
+18:30:49,96,p1+p2-full-e2e,PC 4,3535.0,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:30:53,97,p2-discovery,PC 5,998.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:31:00,97,p2-direct-p2p,PC 6,5121.7,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:31:00,97,p2-dissemination,PC 4,627.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:31:02,97,p2-lease-bench,PC 5,780.7,3s / 3c,YES,PASS,ops=1140 rps=1469.5/s p95=38.58ms dup_grants=0
+18:31:07,97,p2-offline-conflict,PC 6,1657.0,3s / 3c,YES,PASS,reconcile=3.239ms conflicts=1 v7_vs_v8=ok
+18:31:21,97,mute-12s-failover,PC 1,14811.1,3s / 3c,YES,PASS,victim=PC1 survived_ops=300 dup_grants=0
+18:31:25,97,p1+p2-full-e2e,PC 5,2031.2,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:31:30,98,p2-discovery,PC 6,1036.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:31:35,98,p2-direct-p2p,PC 4,5107.6,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:31:37,98,p2-dissemination,PC 5,632.6,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:31:39,98,p2-lease-bench,PC 6,849.7,3s / 3c,YES,PASS,ops=1156 rps=1381.8/s p95=39.99ms dup_grants=0
+18:31:42,98,p2-offline-conflict,PC 4,3135.2,3s / 3c,NO,PASS,reconcile=1.871ms conflicts=1 v7_vs_v8=ok
+18:31:58,98,mute-12s-failover,PC 2,16107.9,3s / 3c,YES,PASS,victim=PC2 survived_ops=290 dup_grants=0
+18:32:02,98,p1+p2-full-e2e,PC 6,2053.0,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:32:05,99,p2-discovery,PC 4,959.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:32:12,99,p2-direct-p2p,PC 5,5109.1,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:32:14,99,p2-dissemination,PC 6,670.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:32:14,99,p2-lease-bench,PC 4,653.4,3s / 3c,YES,PASS,ops=1144 rps=1762.1/s p95=44.59ms dup_grants=0
+18:32:21,99,p2-offline-conflict,PC 5,3144.4,3s / 3c,YES,PASS,reconcile=2.834ms conflicts=1 v7_vs_v8=ok
+18:32:37,99,mute-12s-failover,PC 3,16107.3,3s / 3c,YES,PASS,victim=PC3 survived_ops=292 dup_grants=0
+18:32:40,99,p1+p2-full-e2e,PC 4,3532.0,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:32:44,100,p2-discovery,PC 5,989.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:32:51,100,p2-direct-p2p,PC 6,5120.3,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:32:51,100,p2-dissemination,PC 4,635.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:32:53,100,p2-lease-bench,PC 5,653.4,3s / 3c,YES,PASS,ops=1135 rps=1750.1/s p95=38.73ms dup_grants=0
+18:33:00,100,p2-offline-conflict,PC 6,3165.1,3s / 3c,YES,PASS,reconcile=3.283ms conflicts=1 v7_vs_v8=ok
+18:33:15,100,mute-12s-failover,PC 1,14727.7,3s / 3c,NO,PASS,victim=PC1 survived_ops=304 dup_grants=0
+18:33:23,100,p1+p2-full-e2e,PC 5,8008.8,3s / 3c,YES,FAIL,Full 5-stage E2E + 3-node convergence
+18:33:28,101,p2-discovery,PC 6,1052.9,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:33:29,101,p2-direct-p2p,PC 4,609.9,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:33:30,101,p2-dissemination,PC 5,629.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:33:32,101,p2-lease-bench,PC 6,667.3,3s / 3c,YES,PASS,ops=1141 rps=1741.7/s p95=39.2ms dup_grants=0
+18:33:35,101,p2-offline-conflict,PC 4,3133.8,3s / 3c,NO,PASS,reconcile=1.253ms conflicts=1 v7_vs_v8=ok
+18:33:50,101,mute-12s-failover,PC 2,15208.2,3s / 3c,YES,PASS,victim=PC2 survived_ops=286 dup_grants=0
+18:33:54,101,p1+p2-full-e2e,PC 6,2050.0,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:33:57,102,p2-discovery,PC 4,962.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:33:59,102,p2-direct-p2p,PC 5,5.2,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:34:01,102,p2-dissemination,PC 6,665.6,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:34:02,102,p2-lease-bench,PC 4,732.0,3s / 3c,YES,PASS,ops=1146 rps=1575.7/s p95=37.89ms dup_grants=0
+18:34:06,102,p2-offline-conflict,PC 5,1967.3,3s / 3c,YES,PASS,reconcile=3.654ms conflicts=1 v7_vs_v8=ok
+18:34:21,102,mute-12s-failover,PC 3,14907.5,3s / 3c,YES,PASS,victim=PC3 survived_ops=295 dup_grants=0
+18:34:23,102,p1+p2-full-e2e,PC 4,2032.5,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:34:27,103,p2-discovery,PC 5,993.9,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:34:34,103,p2-direct-p2p,PC 6,5118.4,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:34:35,103,p2-dissemination,PC 4,634.8,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:34:37,103,p2-lease-bench,PC 5,1070.0,3s / 3c,YES,PASS,ops=1161 rps=1089.5/s p95=38.64ms dup_grants=0
+18:34:44,103,p2-offline-conflict,PC 6,3159.2,3s / 3c,YES,PASS,reconcile=3.105ms conflicts=1 v7_vs_v8=ok
+18:34:59,103,mute-12s-failover,PC 1,14863.9,3s / 3c,NO,PASS,victim=PC1 survived_ops=288 dup_grants=0
+18:35:02,103,p1+p2-full-e2e,PC 5,2042.6,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:35:07,104,p2-discovery,PC 6,1021.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:35:12,104,p2-direct-p2p,PC 4,5108.1,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:35:14,104,p2-dissemination,PC 5,634.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:35:16,104,p2-lease-bench,PC 6,654.4,3s / 3c,YES,PASS,ops=1144 rps=1785.3/s p95=35.88ms dup_grants=0
+18:35:18,104,p2-offline-conflict,PC 4,1965.3,3s / 3c,NO,PASS,reconcile=2.673ms conflicts=1 v7_vs_v8=ok
+18:35:34,104,mute-12s-failover,PC 2,16108.4,3s / 3c,YES,PASS,victim=PC2 survived_ops=281 dup_grants=0
+18:35:39,104,p1+p2-full-e2e,PC 6,3549.2,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:35:42,105,p2-discovery,PC 4,962.2,3s / 3c,NO,PASS,20/25 users 3-node presence convergence
+18:35:49,105,p2-direct-p2p,PC 5,5110.2,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:35:51,105,p2-dissemination,PC 6,675.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:35:52,105,p2-lease-bench,PC 4,691.0,3s / 3c,YES,PASS,ops=1148 rps=1671.2/s p95=43.6ms dup_grants=0
+18:35:56,105,p2-offline-conflict,PC 5,1647.2,3s / 3c,YES,PASS,reconcile=3.009ms conflicts=1 v7_vs_v8=ok
+18:36:12,105,mute-12s-failover,PC 3,16108.2,3s / 3c,YES,PASS,victim=PC3 survived_ops=322 dup_grants=0
+18:36:16,105,p1+p2-full-e2e,PC 4,3534.4,2s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:36:19,106,p2-discovery,PC 5,976.4,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:36:26,106,p2-direct-p2p,PC 6,5119.5,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:36:27,106,p2-dissemination,PC 4,631.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:36:29,106,p2-lease-bench,PC 5,670.9,3s / 3c,YES,PASS,ops=1137 rps=1705.7/s p95=38.24ms dup_grants=0
+18:36:34,106,p2-offline-conflict,PC 6,1665.6,3s / 3c,YES,PASS,reconcile=7.626ms conflicts=1 v7_vs_v8=ok
+18:36:48,106,mute-12s-failover,PC 1,14682.2,3s / 3c,YES,PASS,victim=PC1 survived_ops=286 dup_grants=0
+18:36:52,106,p1+p2-full-e2e,PC 5,2033.7,2s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:36:57,107,p2-discovery,PC 6,1040.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:37:02,107,p2-direct-p2p,PC 4,5109.1,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:37:04,107,p2-dissemination,PC 5,637.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:37:06,107,p2-lease-bench,PC 6,650.7,3s / 3c,YES,PASS,ops=1137 rps=1779.9/s p95=38.02ms dup_grants=0
+18:37:07,107,p2-offline-conflict,PC 4,1639.5,3s / 3c,YES,PASS,reconcile=2.29ms conflicts=1 v7_vs_v8=ok
+18:37:22,107,mute-12s-failover,PC 2,14500.3,3s / 3c,YES,PASS,victim=PC2 survived_ops=292 dup_grants=0
+18:37:26,107,p1+p2-full-e2e,PC 6,2053.9,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:37:29,108,p2-discovery,PC 4,970.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:37:36,108,p2-direct-p2p,PC 5,5110.9,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:37:38,108,p2-dissemination,PC 6,676.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:37:39,108,p2-lease-bench,PC 4,1000.0,3s / 3c,YES,PASS,ops=1174 rps=1179.5/s p95=40.28ms dup_grants=0
+18:37:46,108,p2-offline-conflict,PC 5,3143.2,3s / 3c,YES,PASS,reconcile=3.991ms conflicts=1 v7_vs_v8=ok
+18:38:02,108,mute-12s-failover,PC 3,16109.0,3s / 3c,YES,PASS,victim=PC3 survived_ops=291 dup_grants=0
+18:38:05,108,p1+p2-full-e2e,PC 4,3533.0,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:38:10,109,p2-discovery,PC 5,1002.9,3s / 3c,NO,PASS,20/25 users 3-node presence convergence
+18:38:11,109,p2-direct-p2p,PC 6,624.2,3s / 3c,NO,PASS,Direct UDP P2P peer exchange
+18:38:11,109,p2-dissemination,PC 4,639.2,3s / 3c,NO,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:38:13,109,p2-lease-bench,PC 5,729.4,3s / 3c,NO,PASS,ops=1156 rps=1594.6/s p95=37.36ms dup_grants=0
+18:38:17,109,p2-offline-conflict,PC 6,1877.7,3s / 3c,YES,PASS,reconcile=4.953ms conflicts=1 v7_vs_v8=ok
+18:38:32,109,mute-12s-failover,PC 1,14752.7,3s / 3c,NO,PASS,victim=PC1 survived_ops=307 dup_grants=0
+18:38:36,109,p1+p2-full-e2e,PC 5,3532.7,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:38:41,110,p2-discovery,PC 6,1043.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:38:41,110,p2-direct-p2p,PC 4,609.0,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:38:43,110,p2-dissemination,PC 5,633.2,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:38:45,110,p2-lease-bench,PC 6,829.8,3s / 3c,YES,PASS,ops=1155 rps=1413.0/s p95=42.97ms dup_grants=0
+18:38:48,110,p2-offline-conflict,PC 4,3138.6,3s / 3c,NO,PASS,reconcile=2.787ms conflicts=1 v7_vs_v8=ok
+18:39:04,110,mute-12s-failover,PC 2,15809.6,3s / 3c,YES,PASS,victim=PC2 survived_ops=310 dup_grants=0
+18:39:08,110,p1+p2-full-e2e,PC 6,2041.5,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:39:11,111,p2-discovery,PC 4,967.0,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:39:13,111,p2-direct-p2p,PC 5,610.5,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:39:15,111,p2-dissemination,PC 6,678.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:39:16,111,p2-lease-bench,PC 4,962.6,3s / 3c,YES,PASS,ops=1152 rps=1202.7/s p95=38.46ms dup_grants=0
+18:39:21,111,p2-offline-conflict,PC 5,1639.8,3s / 3c,YES,PASS,reconcile=5.121ms conflicts=1 v7_vs_v8=ok
+18:39:36,111,mute-12s-failover,PC 3,15207.4,3s / 3c,YES,PASS,victim=PC3 survived_ops=301 dup_grants=0
+18:39:40,111,p1+p2-full-e2e,PC 4,3536.2,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:39:44,112,p2-discovery,PC 5,1000.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:39:46,112,p2-direct-p2p,PC 6,625.5,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:39:47,112,p2-dissemination,PC 4,635.1,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:39:48,112,p2-lease-bench,PC 5,786.9,3s / 3c,YES,PASS,ops=1148 rps=1468.3/s p95=41.38ms dup_grants=0
+18:39:52,112,p2-offline-conflict,PC 6,1669.1,3s / 3c,YES,PASS,reconcile=5.377ms conflicts=1 v7_vs_v8=ok
+18:40:07,112,mute-12s-failover,PC 1,14991.9,3s / 3c,YES,PASS,victim=PC1 survived_ops=296 dup_grants=0
+18:40:12,112,p1+p2-full-e2e,PC 5,3534.8,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:40:16,113,p2-discovery,PC 6,1050.6,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:40:17,113,p2-direct-p2p,PC 4,611.5,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:40:19,113,p2-dissemination,PC 5,631.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:40:20,113,p2-lease-bench,PC 6,769.0,3s / 3c,YES,PASS,ops=1153 rps=1523.7/s p95=40.6ms dup_grants=0
+18:40:23,113,p2-offline-conflict,PC 4,3138.3,3s / 3c,YES,PASS,reconcile=2.228ms conflicts=1 v7_vs_v8=ok
+18:40:39,113,mute-12s-failover,PC 2,15810.0,3s / 3c,YES,PASS,victim=PC2 survived_ops=290 dup_grants=0
+18:40:44,113,p1+p2-full-e2e,PC 6,3547.8,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:40:47,114,p2-discovery,PC 4,960.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:40:49,114,p2-direct-p2p,PC 5,610.9,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:40:50,114,p2-dissemination,PC 6,677.1,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:40:51,114,p2-lease-bench,PC 4,761.2,3s / 3c,YES,PASS,ops=1152 rps=1522.6/s p95=38.61ms dup_grants=0
+18:40:58,114,p2-offline-conflict,PC 5,3140.4,3s / 3c,YES,PASS,reconcile=3.18ms conflicts=1 v7_vs_v8=ok
+18:41:13,114,mute-12s-failover,PC 3,15209.7,3s / 3c,YES,PASS,victim=PC3 survived_ops=293 dup_grants=0
+18:41:16,114,p1+p2-full-e2e,PC 4,2365.0,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:41:19,115,p2-discovery,PC 5,991.0,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:41:21,115,p2-direct-p2p,PC 6,619.5,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:41:22,115,p2-dissemination,PC 4,633.8,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:41:23,115,p2-lease-bench,PC 5,812.3,3s / 3c,YES,PASS,ops=1147 rps=1420.4/s p95=37.0ms dup_grants=0
+18:41:27,115,p2-offline-conflict,PC 6,1666.9,3s / 3c,YES,PASS,reconcile=6.785ms conflicts=1 v7_vs_v8=ok
+18:41:42,115,mute-12s-failover,PC 1,14735.2,3s / 3c,YES,PASS,victim=PC1 survived_ops=324 dup_grants=0
+18:41:46,115,p1+p2-full-e2e,PC 5,2034.7,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:41:51,116,p2-discovery,PC 6,1074.8,3s / 3c,NO,PASS,20/25 users 3-node presence convergence
+18:41:52,116,p2-direct-p2p,PC 4,611.2,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:41:53,116,p2-dissemination,PC 5,636.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:41:54,116,p2-lease-bench,PC 6,876.8,3s / 3c,YES,PASS,ops=1157 rps=1341.9/s p95=42.85ms dup_grants=0
+18:41:57,116,p2-offline-conflict,PC 4,3132.5,3s / 3c,NO,PASS,reconcile=1.3ms conflicts=1 v7_vs_v8=ok
+18:42:13,116,mute-12s-failover,PC 2,15808.6,3s / 3c,YES,PASS,victim=PC2 survived_ops=316 dup_grants=0
+18:42:17,116,p1+p2-full-e2e,PC 6,3554.1,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:42:20,117,p2-discovery,PC 4,956.9,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:42:27,117,p2-direct-p2p,PC 5,5110.1,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:42:29,117,p2-dissemination,PC 6,673.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:42:29,117,p2-lease-bench,PC 4,789.8,3s / 3c,YES,PASS,ops=1155 rps=1470.1/s p95=46.33ms dup_grants=0
+18:42:36,117,p2-offline-conflict,PC 5,3141.4,3s / 3c,YES,PASS,reconcile=3.027ms conflicts=1 v7_vs_v8=ok
+18:42:53,117,mute-12s-failover,PC 3,16408.5,3s / 3c,YES,PASS,victim=PC3 survived_ops=291 dup_grants=0
+18:42:56,117,p1+p2-full-e2e,PC 4,3533.2,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:43:00,118,p2-discovery,PC 5,1005.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:43:02,118,p2-direct-p2p,PC 6,623.1,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:43:02,118,p2-dissemination,PC 4,630.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:43:05,118,p2-lease-bench,PC 5,572.5,3s / 3c,YES,PASS,ops=1134 rps=1997.9/s p95=36.84ms dup_grants=0
+18:43:11,118,p2-offline-conflict,PC 6,3158.9,3s / 3c,YES,PASS,reconcile=3.411ms conflicts=1 v7_vs_v8=ok
+18:43:26,118,mute-12s-failover,PC 1,14752.2,3s / 3c,YES,PASS,victim=PC1 survived_ops=292 dup_grants=0
+18:43:29,118,p1+p2-full-e2e,PC 5,2033.1,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:43:34,119,p2-discovery,PC 6,1022.3,3s / 3c,NO,PASS,20/25 users 3-node presence convergence
+18:43:34,119,p2-direct-p2p,PC 4,609.0,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:43:37,119,p2-dissemination,PC 5,636.1,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:43:38,119,p2-lease-bench,PC 6,754.0,3s / 3c,YES,PASS,ops=1149 rps=1551.4/s p95=40.59ms dup_grants=0
+18:43:39,119,p2-offline-conflict,PC 4,1647.9,3s / 3c,NO,PASS,reconcile=6.247ms conflicts=1 v7_vs_v8=ok
+18:43:56,119,mute-12s-failover,PC 2,16107.9,3s / 3c,YES,PASS,victim=PC2 survived_ops=306 dup_grants=0
+18:44:04,119,p1+p2-full-e2e,PC 6,8012.1,3s / 3c,YES,FAIL,Full 5-stage E2E + 3-node convergence
+18:44:07,120,p2-discovery,PC 4,955.2,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:44:08,120,p2-direct-p2p,PC 5,613.7,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:44:10,120,p2-dissemination,PC 6,669.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:44:11,120,p2-lease-bench,PC 4,677.0,3s / 3c,YES,PASS,ops=1138 rps=1693.8/s p95=40.38ms dup_grants=0
+18:44:16,120,p2-offline-conflict,PC 5,1644.0,3s / 3c,YES,PASS,reconcile=3.339ms conflicts=1 v7_vs_v8=ok
+18:44:30,120,mute-12s-failover,PC 3,14500.2,3s / 3c,NO,PASS,victim=PC3 survived_ops=299 dup_grants=0
+18:44:32,120,p1+p2-full-e2e,PC 4,2033.7,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:44:36,121,p2-discovery,PC 5,986.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:44:42,121,p2-direct-p2p,PC 6,5122.3,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:44:43,121,p2-dissemination,PC 4,631.5,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:44:45,121,p2-lease-bench,PC 5,780.2,3s / 3c,YES,PASS,ops=1156 rps=1490.4/s p95=43.34ms dup_grants=0
+18:44:49,121,p2-offline-conflict,PC 6,1995.6,3s / 3c,YES,PASS,reconcile=4.228ms conflicts=1 v7_vs_v8=ok
+18:45:04,121,mute-12s-failover,PC 1,14672.9,3s / 3c,YES,PASS,victim=PC1 survived_ops=294 dup_grants=0
+18:45:09,121,p1+p2-full-e2e,PC 5,3556.7,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:45:13,122,p2-discovery,PC 6,1022.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:45:18,122,p2-direct-p2p,PC 4,5106.5,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:45:20,122,p2-dissemination,PC 5,632.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:45:21,122,p2-lease-bench,PC 6,743.7,3s / 3c,YES,PASS,ops=1142 rps=1560.3/s p95=33.43ms dup_grants=0
+18:45:23,122,p2-offline-conflict,PC 4,1636.1,3s / 3c,YES,PASS,reconcile=2.706ms conflicts=1 v7_vs_v8=ok
+18:45:38,122,mute-12s-failover,PC 2,15207.1,3s / 3c,YES,PASS,victim=PC2 survived_ops=293 dup_grants=0
+18:45:41,122,p1+p2-full-e2e,PC 6,2046.0,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:45:44,123,p2-discovery,PC 4,986.9,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:45:51,123,p2-direct-p2p,PC 5,5109.9,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:45:52,123,p2-dissemination,PC 6,673.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:45:53,123,p2-lease-bench,PC 4,715.5,3s / 3c,YES,PASS,ops=1149 rps=1615.9/s p95=33.58ms dup_grants=0
+18:45:58,123,p2-offline-conflict,PC 5,1806.4,3s / 3c,YES,PASS,reconcile=2.568ms conflicts=1 v7_vs_v8=ok
+18:46:14,123,mute-12s-failover,PC 3,16407.8,3s / 3c,YES,PASS,victim=PC3 survived_ops=305 dup_grants=0
+18:46:16,123,p1+p2-full-e2e,PC 4,2033.8,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:46:20,124,p2-discovery,PC 5,983.2,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:46:26,124,p2-direct-p2p,PC 6,5119.2,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:46:27,124,p2-dissemination,PC 4,628.6,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.399 fwd_ovh=4.99
+18:46:29,124,p2-lease-bench,PC 5,889.4,3s / 3c,YES,PASS,ops=1157 rps=1306.6/s p95=39.77ms dup_grants=0
+18:46:35,124,p2-offline-conflict,PC 6,3159.8,3s / 3c,YES,PASS,reconcile=4.006ms conflicts=1 v7_vs_v8=ok
+18:46:50,124,mute-12s-failover,PC 1,14758.5,3s / 3c,YES,PASS,victim=PC1 survived_ops=303 dup_grants=0
+18:46:59,124,p1+p2-full-e2e,PC 5,8006.9,3s / 3c,YES,FAIL,Full 5-stage E2E + 3-node convergence
+18:47:03,125,p2-discovery,PC 6,1053.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:47:04,125,p2-direct-p2p,PC 4,613.7,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:47:06,125,p2-dissemination,PC 5,631.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:47:07,125,p2-lease-bench,PC 6,669.8,3s / 3c,YES,PASS,ops=1130 rps=1719.0/s p95=37.63ms dup_grants=0
+18:47:11,125,p2-offline-conflict,PC 4,3135.1,3s / 3c,NO,PASS,reconcile=1.442ms conflicts=1 v7_vs_v8=ok
+18:47:26,125,mute-12s-failover,PC 2,15509.4,3s / 3c,YES,PASS,victim=PC2 survived_ops=304 dup_grants=0
+18:47:30,125,p1+p2-full-e2e,PC 6,2048.9,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:47:33,126,p2-discovery,PC 4,970.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:47:39,126,p2-direct-p2p,PC 5,5109.2,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:47:40,126,p2-dissemination,PC 6,675.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:47:41,126,p2-lease-bench,PC 4,864.7,3s / 3c,YES,PASS,ops=1164 rps=1353.8/s p95=35.53ms dup_grants=0
+18:47:48,126,p2-offline-conflict,PC 5,3138.2,3s / 3c,YES,PASS,reconcile=1.872ms conflicts=1 v7_vs_v8=ok
+18:48:05,126,mute-12s-failover,PC 3,16407.2,3s / 3c,YES,PASS,victim=PC3 survived_ops=285 dup_grants=0
+18:48:08,126,p1+p2-full-e2e,PC 4,3533.8,2s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:48:12,127,p2-discovery,PC 5,989.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:48:14,127,p2-direct-p2p,PC 6,623.6,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:48:14,127,p2-dissemination,PC 4,628.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:48:16,127,p2-lease-bench,PC 5,730.0,3s / 3c,YES,PASS,ops=1141 rps=1573.3/s p95=36.37ms dup_grants=0
+18:48:21,127,p2-offline-conflict,PC 6,1664.3,3s / 3c,YES,PASS,reconcile=3.651ms conflicts=1 v7_vs_v8=ok
+18:48:36,127,mute-12s-failover,PC 1,15048.5,3s / 3c,YES,PASS,victim=PC1 survived_ops=296 dup_grants=0
+18:48:39,127,p1+p2-full-e2e,PC 5,2033.3,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:48:44,128,p2-discovery,PC 6,1039.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:48:44,128,p2-direct-p2p,PC 4,610.3,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:48:46,128,p2-dissemination,PC 5,631.5,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:48:48,128,p2-lease-bench,PC 6,830.5,3s / 3c,YES,PASS,ops=1165 rps=1424.1/s p95=41.68ms dup_grants=0
+18:48:51,128,p2-offline-conflict,PC 4,3137.9,3s / 3c,NO,PASS,reconcile=2.774ms conflicts=1 v7_vs_v8=ok
+18:49:07,128,mute-12s-failover,PC 2,16408.3,3s / 3c,YES,PASS,victim=PC2 survived_ops=306 dup_grants=0
+18:49:11,128,p1+p2-full-e2e,PC 6,2044.0,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:49:14,129,p2-discovery,PC 4,955.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:49:15,129,p2-direct-p2p,PC 5,4.8,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:49:17,129,p2-dissemination,PC 6,669.2,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:49:17,129,p2-lease-bench,PC 4,740.6,3s / 3c,YES,PASS,ops=1145 rps=1556.3/s p95=39.04ms dup_grants=0
+18:49:22,129,p2-offline-conflict,PC 5,1662.4,3s / 3c,YES,PASS,reconcile=19.404ms conflicts=1 v7_vs_v8=ok
+18:49:38,129,mute-12s-failover,PC 3,15509.3,3s / 3c,YES,PASS,victim=PC3 survived_ops=314 dup_grants=0
+18:49:40,129,p1+p2-full-e2e,PC 4,2033.4,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:49:43,130,p2-discovery,PC 5,995.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:49:50,130,p2-direct-p2p,PC 6,5120.1,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:49:51,130,p2-dissemination,PC 4,626.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:49:52,130,p2-lease-bench,PC 5,869.8,3s / 3c,YES,PASS,ops=1165 rps=1346.2/s p95=38.33ms dup_grants=0
+18:49:59,130,p2-offline-conflict,PC 6,3162.2,3s / 3c,YES,PASS,reconcile=3.619ms conflicts=1 v7_vs_v8=ok
+18:50:14,130,mute-12s-failover,PC 1,15055.9,3s / 3c,NO,PASS,victim=PC1 survived_ops=302 dup_grants=0
+18:50:17,130,p1+p2-full-e2e,PC 5,2032.0,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:50:22,131,p2-discovery,PC 6,1105.0,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:50:27,131,p2-direct-p2p,PC 4,5107.7,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:50:28,131,p2-dissemination,PC 5,634.6,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:50:30,131,p2-lease-bench,PC 6,673.5,3s / 3c,YES,PASS,ops=1144 rps=1727.9/s p95=42.56ms dup_grants=0
+18:50:33,131,p2-offline-conflict,PC 4,3135.6,3s / 3c,NO,PASS,reconcile=1.786ms conflicts=1 v7_vs_v8=ok
+18:50:48,131,mute-12s-failover,PC 2,14500.2,3s / 3c,YES,PASS,victim=PC2 survived_ops=285 dup_grants=0
+18:50:51,131,p1+p2-full-e2e,PC 6,2048.2,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:50:54,132,p2-discovery,PC 4,970.9,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:51:01,132,p2-direct-p2p,PC 5,5108.8,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:51:02,132,p2-dissemination,PC 6,670.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:51:03,132,p2-lease-bench,PC 4,728.1,3s / 3c,YES,PASS,ops=1143 rps=1581.9/s p95=37.66ms dup_grants=0
+18:51:08,132,p2-offline-conflict,PC 5,1989.4,3s / 3c,YES,PASS,reconcile=3.931ms conflicts=1 v7_vs_v8=ok
+18:51:22,132,mute-12s-failover,PC 3,14608.3,3s / 3c,YES,PASS,victim=PC3 survived_ops=309 dup_grants=0
+18:51:24,132,p1+p2-full-e2e,PC 4,2037.3,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:51:28,133,p2-discovery,PC 5,991.6,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:51:34,133,p2-direct-p2p,PC 6,5119.9,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:51:35,133,p2-dissemination,PC 4,633.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.399 fwd_ovh=4.99
+18:51:37,133,p2-lease-bench,PC 5,838.4,3s / 3c,YES,PASS,ops=1136 rps=1361.8/s p95=40.96ms dup_grants=0
+18:51:41,133,p2-offline-conflict,PC 6,1662.1,3s / 3c,YES,PASS,reconcile=3.764ms conflicts=1 v7_vs_v8=ok
+18:51:56,133,mute-12s-failover,PC 1,14637.6,3s / 3c,YES,PASS,victim=PC1 survived_ops=289 dup_grants=0
+18:52:00,133,p1+p2-full-e2e,PC 5,2042.5,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:52:04,134,p2-discovery,PC 6,1039.9,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:52:09,134,p2-direct-p2p,PC 4,5107.7,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:52:11,134,p2-dissemination,PC 5,635.8,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:52:12,134,p2-lease-bench,PC 6,825.7,3s / 3c,YES,PASS,ops=1156 rps=1421.3/s p95=37.59ms dup_grants=0
+18:52:16,134,p2-offline-conflict,PC 4,3131.9,3s / 3c,NO,PASS,reconcile=1.659ms conflicts=1 v7_vs_v8=ok
+18:52:32,134,mute-12s-failover,PC 2,16106.6,3s / 3c,YES,PASS,victim=PC2 survived_ops=297 dup_grants=0
+18:52:36,134,p1+p2-full-e2e,PC 6,2066.5,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:52:39,135,p2-discovery,PC 4,968.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:52:45,135,p2-direct-p2p,PC 5,5108.3,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:52:46,135,p2-dissemination,PC 6,667.2,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:52:47,135,p2-lease-bench,PC 4,631.3,3s / 3c,YES,PASS,ops=1128 rps=1800.0/s p95=32.15ms dup_grants=0
+18:52:52,135,p2-offline-conflict,PC 5,1649.9,3s / 3c,YES,PASS,reconcile=2.202ms conflicts=1 v7_vs_v8=ok
+18:53:08,135,mute-12s-failover,PC 3,15809.8,3s / 3c,YES,PASS,victim=PC3 survived_ops=307 dup_grants=0
+18:53:11,135,p1+p2-full-e2e,PC 4,3531.1,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:53:15,136,p2-discovery,PC 5,986.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:53:22,136,p2-direct-p2p,PC 6,5120.4,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:53:22,136,p2-dissemination,PC 4,628.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:53:24,136,p2-lease-bench,PC 5,831.3,3s / 3c,YES,PASS,ops=1148 rps=1388.5/s p95=39.2ms dup_grants=0
+18:53:28,136,p2-offline-conflict,PC 6,1661.5,3s / 3c,YES,PASS,reconcile=5.287ms conflicts=1 v7_vs_v8=ok
+18:53:43,136,mute-12s-failover,PC 1,14626.4,3s / 3c,YES,PASS,victim=PC1 survived_ops=283 dup_grants=0
+18:53:47,136,p1+p2-full-e2e,PC 5,2035.4,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:53:52,137,p2-discovery,PC 6,1066.9,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:53:57,137,p2-direct-p2p,PC 4,5108.2,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:53:58,137,p2-dissemination,PC 5,637.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.399 fwd_ovh=4.99
+18:54:00,137,p2-lease-bench,PC 6,737.9,3s / 3c,YES,PASS,ops=1144 rps=1576.1/s p95=38.94ms dup_grants=0
+18:54:01,137,p2-offline-conflict,PC 4,1640.7,3s / 3c,YES,PASS,reconcile=1.574ms conflicts=1 v7_vs_v8=ok
+18:54:17,137,mute-12s-failover,PC 2,15507.3,3s / 3c,YES,PASS,victim=PC2 survived_ops=296 dup_grants=0
+18:54:21,137,p1+p2-full-e2e,PC 6,2045.4,2s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:54:24,138,p2-discovery,PC 4,961.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:54:30,138,p2-direct-p2p,PC 5,5109.4,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:54:32,138,p2-dissemination,PC 6,684.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:54:33,138,p2-lease-bench,PC 4,1023.4,3s / 3c,YES,PASS,ops=1174 rps=1152.2/s p95=39.48ms dup_grants=0
+18:54:38,138,p2-offline-conflict,PC 5,1641.3,3s / 3c,YES,PASS,reconcile=2.629ms conflicts=1 v7_vs_v8=ok
+18:54:54,138,mute-12s-failover,PC 3,15808.1,3s / 3c,YES,PASS,victim=PC3 survived_ops=292 dup_grants=0
+18:54:56,138,p1+p2-full-e2e,PC 4,2033.7,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:54:59,139,p2-discovery,PC 5,996.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:55:06,139,p2-direct-p2p,PC 6,5116.7,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:55:07,139,p2-dissemination,PC 4,631.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:55:08,139,p2-lease-bench,PC 5,807.3,3s / 3c,YES,PASS,ops=1148 rps=1429.5/s p95=40.52ms dup_grants=0
+18:55:13,139,p2-offline-conflict,PC 6,1666.2,3s / 3c,YES,PASS,reconcile=4.404ms conflicts=1 v7_vs_v8=ok
+18:55:28,139,mute-12s-failover,PC 1,15062.2,3s / 3c,YES,PASS,victim=PC1 survived_ops=305 dup_grants=0
+18:55:32,139,p1+p2-full-e2e,PC 5,3533.5,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+18:55:37,140,p2-discovery,PC 6,1027.4,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:55:42,140,p2-direct-p2p,PC 4,5108.3,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:55:43,140,p2-dissemination,PC 5,637.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:55:45,140,p2-lease-bench,PC 6,949.1,3s / 3c,YES,PASS,ops=1171 rps=1250.7/s p95=37.77ms dup_grants=0
+18:55:48,140,p2-offline-conflict,PC 4,3135.5,3s / 3c,NO,PASS,reconcile=2.078ms conflicts=1 v7_vs_v8=ok
+18:56:03,140,mute-12s-failover,PC 2,15208.3,3s / 3c,YES,PASS,victim=PC2 survived_ops=298 dup_grants=0
+18:56:08,140,p1+p2-full-e2e,PC 6,3548.9,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:56:11,141,p2-discovery,PC 4,962.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:56:18,141,p2-direct-p2p,PC 5,5110.0,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:56:20,141,p2-dissemination,PC 6,673.5,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:56:21,141,p2-lease-bench,PC 4,732.6,3s / 3c,YES,PASS,ops=1160 rps=1592.4/s p95=47.04ms dup_grants=0
+18:56:25,141,p2-offline-conflict,PC 5,1642.8,3s / 3c,YES,PASS,reconcile=4.681ms conflicts=1 v7_vs_v8=ok
+18:56:41,141,mute-12s-failover,PC 3,15810.4,3s / 3c,YES,PASS,victim=PC3 survived_ops=297 dup_grants=0
+18:56:44,141,p1+p2-full-e2e,PC 4,2374.5,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:56:47,142,p2-discovery,PC 5,995.4,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:56:54,142,p2-direct-p2p,PC 6,5116.9,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:56:55,142,p2-dissemination,PC 4,635.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:56:56,142,p2-lease-bench,PC 5,758.0,3s / 3c,YES,PASS,ops=1145 rps=1520.5/s p95=37.81ms dup_grants=0
+18:57:03,142,p2-offline-conflict,PC 6,3158.8,3s / 3c,YES,PASS,reconcile=3.212ms conflicts=1 v7_vs_v8=ok
+18:57:18,142,mute-12s-failover,PC 1,15013.3,3s / 3c,YES,PASS,victim=PC1 survived_ops=301 dup_grants=0
+18:57:23,142,p1+p2-full-e2e,PC 5,3533.1,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:57:28,143,p2-discovery,PC 6,1027.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:57:29,143,p2-direct-p2p,PC 4,611.1,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:57:31,143,p2-dissemination,PC 5,637.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:57:32,143,p2-lease-bench,PC 6,657.8,3s / 3c,YES,PASS,ops=1135 rps=1759.7/s p95=40.69ms dup_grants=0
+18:57:34,143,p2-offline-conflict,PC 4,1638.7,3s / 3c,YES,PASS,reconcile=3.115ms conflicts=1 v7_vs_v8=ok
+18:57:49,143,mute-12s-failover,PC 2,14607.4,3s / 3c,YES,PASS,victim=PC2 survived_ops=285 dup_grants=0
+18:57:52,143,p1+p2-full-e2e,PC 6,2048.4,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:57:55,144,p2-discovery,PC 4,975.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:58:03,144,p2-direct-p2p,PC 5,5110.3,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:58:04,144,p2-dissemination,PC 6,676.1,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:58:05,144,p2-lease-bench,PC 4,649.1,3s / 3c,YES,PASS,ops=1135 rps=1759.3/s p95=36.5ms dup_grants=0
+18:58:11,144,p2-offline-conflict,PC 5,3136.7,3s / 3c,YES,PASS,reconcile=2.005ms conflicts=1 v7_vs_v8=ok
+18:58:27,144,mute-12s-failover,PC 3,15208.2,3s / 3c,YES,PASS,victim=PC3 survived_ops=294 dup_grants=0
+18:58:30,144,p1+p2-full-e2e,PC 4,3534.7,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:58:35,145,p2-discovery,PC 5,1003.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:58:37,145,p2-direct-p2p,PC 6,14.9,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:58:37,145,p2-dissemination,PC 4,632.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:58:38,145,p2-lease-bench,PC 5,836.0,3s / 3c,YES,PASS,ops=1151 rps=1383.7/s p95=41.84ms dup_grants=0
+18:58:44,145,p2-offline-conflict,PC 6,1664.9,3s / 3c,YES,PASS,reconcile=6.86ms conflicts=1 v7_vs_v8=ok
+18:58:59,145,mute-12s-failover,PC 1,15281.3,2s / 3c,NO,PASS,victim=PC1 survived_ops=306 dup_grants=0
+18:59:04,145,p1+p2-full-e2e,PC 5,3534.8,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+18:59:09,146,p2-discovery,PC 6,1034.2,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:59:14,146,p2-direct-p2p,PC 4,5107.4,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+18:59:16,146,p2-dissemination,PC 5,630.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:59:18,146,p2-lease-bench,PC 6,768.2,3s / 3c,YES,PASS,ops=1151 rps=1521.2/s p95=40.88ms dup_grants=0
+18:59:21,146,p2-offline-conflict,PC 4,3134.2,3s / 3c,NO,PASS,reconcile=1.75ms conflicts=1 v7_vs_v8=ok
+18:59:37,146,mute-12s-failover,PC 2,15807.5,3s / 3c,YES,PASS,victim=PC2 survived_ops=295 dup_grants=0
+18:59:46,146,p1+p2-full-e2e,PC 6,8013.2,3s / 3c,YES,FAIL,Full 5-stage E2E + 3-node convergence
+18:59:49,147,p2-discovery,PC 4,965.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+18:59:50,147,p2-direct-p2p,PC 5,611.5,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+18:59:52,147,p2-dissemination,PC 6,686.5,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+18:59:52,147,p2-lease-bench,PC 4,853.1,3s / 3c,YES,PASS,ops=1151 rps=1357.8/s p95=35.6ms dup_grants=0
+18:59:59,147,p2-offline-conflict,PC 5,3158.1,3s / 3c,YES,PASS,reconcile=22.468ms conflicts=1 v7_vs_v8=ok
+19:00:15,147,mute-12s-failover,PC 3,16108.6,3s / 3c,YES,PASS,victim=PC3 survived_ops=283 dup_grants=0
+19:00:18,147,p1+p2-full-e2e,PC 4,3533.4,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:00:22,148,p2-discovery,PC 5,997.0,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:00:24,148,p2-direct-p2p,PC 6,621.1,3s / 3c,NO,PASS,Direct UDP P2P peer exchange
+19:00:24,148,p2-dissemination,PC 4,635.2,3s / 3c,NO,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:00:26,148,p2-lease-bench,PC 5,745.7,3s / 3c,NO,PASS,ops=1152 rps=1553.2/s p95=42.29ms dup_grants=0
+19:00:31,148,p2-offline-conflict,PC 6,1648.5,3s / 3c,YES,PASS,reconcile=1505.323ms conflicts=1 v7_vs_v8=ok
+19:00:46,148,mute-12s-failover,PC 1,14666.6,3s / 3c,NO,PASS,victim=PC1 survived_ops=307 dup_grants=0
+19:00:54,148,p1+p2-full-e2e,PC 5,8007.1,3s / 3c,YES,FAIL,Full 5-stage E2E + 3-node convergence
+19:00:59,149,p2-discovery,PC 6,1055.4,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:01:00,149,p2-direct-p2p,PC 4,612.9,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:01:01,149,p2-dissemination,PC 5,637.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:01:03,149,p2-lease-bench,PC 6,706.0,3s / 3c,YES,PASS,ops=1153 rps=1656.3/s p95=39.73ms dup_grants=0
+19:01:05,149,p2-offline-conflict,PC 4,1637.4,3s / 3c,NO,PASS,reconcile=1.786ms conflicts=1 v7_vs_v8=ok
+19:01:20,149,mute-12s-failover,PC 2,15507.9,3s / 3c,YES,PASS,victim=PC2 survived_ops=292 dup_grants=0
+19:01:24,149,p1+p2-full-e2e,PC 6,2045.4,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:01:27,150,p2-discovery,PC 4,979.2,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:01:34,150,p2-direct-p2p,PC 5,5111.7,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:01:36,150,p2-dissemination,PC 6,671.2,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:01:37,150,p2-lease-bench,PC 4,722.8,3s / 3c,YES,PASS,ops=1157 rps=1609.7/s p95=41.06ms dup_grants=0
+19:01:43,150,p2-offline-conflict,PC 5,3142.4,3s / 3c,YES,PASS,reconcile=3.561ms conflicts=1 v7_vs_v8=ok
+19:01:59,150,mute-12s-failover,PC 3,16107.1,3s / 3c,YES,PASS,victim=PC3 survived_ops=280 dup_grants=0
+19:02:03,150,p1+p2-full-e2e,PC 4,3533.5,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:02:06,151,p2-discovery,PC 5,990.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:02:08,151,p2-direct-p2p,PC 6,14.6,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:02:09,151,p2-dissemination,PC 4,630.1,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:02:10,151,p2-lease-bench,PC 5,812.2,3s / 3c,YES,PASS,ops=1163 rps=1440.8/s p95=39.4ms dup_grants=0
+19:02:15,151,p2-offline-conflict,PC 6,1665.8,3s / 3c,YES,PASS,reconcile=3.025ms conflicts=1 v7_vs_v8=ok
+19:02:30,151,mute-12s-failover,PC 1,14731.6,3s / 3c,YES,PASS,victim=PC1 survived_ops=285 dup_grants=0
+19:02:38,151,p1+p2-full-e2e,PC 5,8006.9,3s / 3c,YES,FAIL,Full 5-stage E2E + 3-node convergence
+19:02:42,152,p2-discovery,PC 6,1065.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:02:43,152,p2-direct-p2p,PC 4,611.8,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:02:44,152,p2-dissemination,PC 5,637.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:02:46,152,p2-lease-bench,PC 6,627.9,3s / 3c,YES,PASS,ops=1131 rps=1834.2/s p95=37.92ms dup_grants=0
+19:02:50,152,p2-offline-conflict,PC 4,3140.4,3s / 3c,NO,PASS,reconcile=3.225ms conflicts=1 v7_vs_v8=ok
+19:03:05,152,mute-12s-failover,PC 2,15810.7,3s / 3c,YES,PASS,victim=PC2 survived_ops=303 dup_grants=0
+19:03:09,152,p1+p2-full-e2e,PC 6,2049.5,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:03:12,153,p2-discovery,PC 4,965.0,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:03:14,153,p2-direct-p2p,PC 5,612.6,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:03:16,153,p2-dissemination,PC 6,672.5,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:03:17,153,p2-lease-bench,PC 4,674.5,3s / 3c,YES,PASS,ops=1126 rps=1681.1/s p95=35.67ms dup_grants=0
+19:03:21,153,p2-offline-conflict,PC 5,1642.1,3s / 3c,YES,PASS,reconcile=2.516ms conflicts=1 v7_vs_v8=ok
+19:03:37,153,mute-12s-failover,PC 3,16108.6,3s / 3c,YES,PASS,victim=PC3 survived_ops=306 dup_grants=0
+19:03:41,153,p1+p2-full-e2e,PC 4,3531.3,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:03:44,154,p2-discovery,PC 5,985.4,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:03:47,154,p2-direct-p2p,PC 6,624.0,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:03:47,154,p2-dissemination,PC 4,634.5,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.399 fwd_ovh=4.99
+19:03:48,154,p2-lease-bench,PC 5,686.2,3s / 3c,YES,PASS,ops=1150 rps=1685.7/s p95=37.69ms dup_grants=0
+19:03:53,154,p2-offline-conflict,PC 6,2007.3,3s / 3c,YES,PASS,reconcile=4.336ms conflicts=1 v7_vs_v8=ok
+19:04:08,154,mute-12s-failover,PC 1,14739.6,3s / 3c,NO,PASS,victim=PC1 survived_ops=295 dup_grants=0
+19:04:16,154,p1+p2-full-e2e,PC 5,8007.3,3s / 3c,YES,FAIL,Full 5-stage E2E + 3-node convergence
+19:04:21,155,p2-discovery,PC 6,1050.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:04:21,155,p2-direct-p2p,PC 4,611.3,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:04:23,155,p2-dissemination,PC 5,641.2,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:04:26,155,p2-lease-bench,PC 6,802.1,3s / 3c,YES,PASS,ops=1150 rps=1454.3/s p95=42.31ms dup_grants=0
+19:04:27,155,p2-offline-conflict,PC 4,1638.0,3s / 3c,YES,PASS,reconcile=1.704ms conflicts=1 v7_vs_v8=ok
+19:04:42,155,mute-12s-failover,PC 2,15207.6,3s / 3c,YES,PASS,victim=PC2 survived_ops=298 dup_grants=0
+19:04:47,155,p1+p2-full-e2e,PC 6,3543.0,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:04:50,156,p2-discovery,PC 4,963.9,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:04:56,156,p2-direct-p2p,PC 5,5109.1,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:04:58,156,p2-dissemination,PC 6,677.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:04:59,156,p2-lease-bench,PC 4,930.8,3s / 3c,YES,PASS,ops=1163 rps=1255.6/s p95=43.74ms dup_grants=0
+19:05:03,156,p2-offline-conflict,PC 5,1645.2,3s / 3c,YES,PASS,reconcile=3.242ms conflicts=1 v7_vs_v8=ok
+19:05:19,156,mute-12s-failover,PC 3,15208.0,3s / 3c,YES,PASS,victim=PC3 survived_ops=284 dup_grants=0
+19:05:21,156,p1+p2-full-e2e,PC 4,2037.5,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+19:05:26,157,p2-discovery,PC 5,1004.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:05:33,157,p2-direct-p2p,PC 6,5119.0,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:05:33,157,p2-dissemination,PC 4,630.8,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:05:36,157,p2-lease-bench,PC 5,604.4,3s / 3c,YES,PASS,ops=1134 rps=1891.5/s p95=32.23ms dup_grants=0
+19:05:42,157,p2-offline-conflict,PC 6,3163.5,3s / 3c,YES,PASS,reconcile=3.566ms conflicts=1 v7_vs_v8=ok
+19:05:57,157,mute-12s-failover,PC 1,14697.0,3s / 3c,YES,PASS,victim=PC1 survived_ops=306 dup_grants=0
+19:06:01,157,p1+p2-full-e2e,PC 5,2056.8,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:06:06,158,p2-discovery,PC 6,1022.9,3s / 3c,NO,PASS,20/25 users 3-node presence convergence
+19:06:06,158,p2-direct-p2p,PC 4,611.0,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:06:08,158,p2-dissemination,PC 5,637.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.399 fwd_ovh=4.99
+19:06:09,158,p2-lease-bench,PC 6,747.2,3s / 3c,NO,PASS,ops=1139 rps=1549.7/s p95=37.61ms dup_grants=0
+19:06:10,158,p2-offline-conflict,PC 4,1658.6,3s / 3c,NO,PASS,reconcile=18.941ms conflicts=1 v7_vs_v8=ok
+19:06:27,158,mute-12s-failover,PC 2,16407.6,3s / 3c,NO,PASS,victim=PC2 survived_ops=306 dup_grants=0
+19:06:36,158,p1+p2-full-e2e,PC 6,8012.1,3s / 3c,NO,FAIL,Full 5-stage E2E + 3-node convergence
+19:06:39,159,p2-discovery,PC 4,956.0,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:06:41,159,p2-direct-p2p,PC 5,613.1,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:06:42,159,p2-dissemination,PC 6,691.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:06:43,159,p2-lease-bench,PC 4,587.4,3s / 3c,YES,PASS,ops=1133 rps=1943.0/s p95=34.85ms dup_grants=0
+19:06:48,159,p2-offline-conflict,PC 5,1645.8,3s / 3c,YES,PASS,reconcile=2.794ms conflicts=1 v7_vs_v8=ok
+19:07:04,159,mute-12s-failover,PC 3,16108.4,3s / 3c,YES,PASS,victim=PC3 survived_ops=293 dup_grants=0
+19:07:06,159,p1+p2-full-e2e,PC 4,2032.7,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+19:07:10,160,p2-discovery,PC 5,982.4,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:07:11,160,p2-direct-p2p,PC 6,623.4,3s / 3c,NO,PASS,Direct UDP P2P peer exchange
+19:07:12,160,p2-dissemination,PC 4,637.1,3s / 3c,NO,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:07:13,160,p2-lease-bench,PC 5,759.3,3s / 3c,NO,PASS,ops=1159 rps=1534.8/s p95=41.11ms dup_grants=0
+19:07:17,160,p2-offline-conflict,PC 6,1662.4,3s / 3c,NO,PASS,reconcile=2.921ms conflicts=1 v7_vs_v8=ok
+19:07:32,160,mute-12s-failover,PC 1,14673.1,3s / 3c,NO,PASS,victim=PC1 survived_ops=282 dup_grants=0
+19:07:36,160,p1+p2-full-e2e,PC 5,3536.1,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:07:40,161,p2-discovery,PC 6,1040.3,3s / 3c,NO,PASS,20/25 users 3-node presence convergence
+19:07:40,161,p2-direct-p2p,PC 4,5.8,3s / 3c,NO,FAIL,Direct UDP P2P peer exchange
+19:07:42,161,p2-dissemination,PC 5,631.6,3s / 3c,NO,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:07:43,161,p2-lease-bench,PC 6,719.1,3s / 3c,YES,PASS,ops=1141 rps=1612.3/s p95=36.79ms dup_grants=0
+19:07:45,161,p2-offline-conflict,PC 4,1660.6,3s / 3c,NO,PASS,reconcile=2.326ms conflicts=1 v7_vs_v8=ok
+19:08:01,161,mute-12s-failover,PC 2,16109.3,3s / 3c,YES,PASS,victim=PC2 survived_ops=297 dup_grants=0
+19:08:04,161,p1+p2-full-e2e,PC 6,2051.3,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:08:07,162,p2-discovery,PC 4,981.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:08:14,162,p2-direct-p2p,PC 5,5109.9,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:08:15,162,p2-dissemination,PC 6,682.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:08:16,162,p2-lease-bench,PC 4,855.6,3s / 3c,YES,PASS,ops=1154 rps=1356.2/s p95=41.13ms dup_grants=0
+19:08:23,162,p2-offline-conflict,PC 5,3146.8,3s / 3c,YES,PASS,reconcile=3.197ms conflicts=1 v7_vs_v8=ok
+19:08:37,162,mute-12s-failover,PC 3,14500.2,3s / 3c,YES,PASS,victim=PC3 survived_ops=312 dup_grants=0
+19:08:41,162,p1+p2-full-e2e,PC 4,3532.8,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:08:45,163,p2-discovery,PC 5,996.0,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:08:51,163,p2-direct-p2p,PC 6,5121.5,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:08:52,163,p2-dissemination,PC 4,633.5,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:08:54,163,p2-lease-bench,PC 5,731.3,3s / 3c,YES,PASS,ops=1148 rps=1580.0/s p95=41.8ms dup_grants=0
+19:08:58,163,p2-offline-conflict,PC 6,1662.1,3s / 3c,YES,PASS,reconcile=4.978ms conflicts=1 v7_vs_v8=ok
+19:09:13,163,mute-12s-failover,PC 1,14638.8,3s / 3c,NO,PASS,victim=PC1 survived_ops=277 dup_grants=0
+19:09:17,163,p1+p2-full-e2e,PC 5,3537.3,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+19:09:22,164,p2-discovery,PC 6,1039.9,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:09:27,164,p2-direct-p2p,PC 4,5107.9,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:09:28,164,p2-dissemination,PC 5,630.1,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:09:30,164,p2-lease-bench,PC 6,858.7,3s / 3c,YES,PASS,ops=1150 rps=1358.0/s p95=42.32ms dup_grants=0
+19:09:31,164,p2-offline-conflict,PC 4,1663.0,3s / 3c,YES,PASS,reconcile=2.917ms conflicts=1 v7_vs_v8=ok
+19:09:47,164,mute-12s-failover,PC 2,15808.7,3s / 3c,YES,PASS,victim=PC2 survived_ops=299 dup_grants=0
+19:09:51,164,p1+p2-full-e2e,PC 6,2046.2,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:09:54,165,p2-discovery,PC 4,963.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:10:00,165,p2-direct-p2p,PC 5,5110.8,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:10:01,165,p2-dissemination,PC 6,684.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:10:02,165,p2-lease-bench,PC 4,835.7,3s / 3c,YES,PASS,ops=1156 rps=1391.1/s p95=40.29ms dup_grants=0
+19:10:09,165,p2-offline-conflict,PC 5,3147.1,3s / 3c,YES,PASS,reconcile=1504.355ms conflicts=1 v7_vs_v8=ok
+19:10:26,165,mute-12s-failover,PC 3,16407.0,3s / 3c,YES,PASS,victim=PC3 survived_ops=282 dup_grants=0
+19:10:29,165,p1+p2-full-e2e,PC 4,3533.7,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:10:34,166,p2-discovery,PC 5,1005.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:10:36,166,p2-direct-p2p,PC 6,621.9,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:10:36,166,p2-dissemination,PC 4,633.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:10:38,166,p2-lease-bench,PC 5,905.7,3s / 3c,YES,PASS,ops=1172 rps=1300.3/s p95=38.93ms dup_grants=0
+19:10:43,166,p2-offline-conflict,PC 6,1658.6,3s / 3c,YES,PASS,reconcile=3.837ms conflicts=1 v7_vs_v8=ok
+19:10:57,166,mute-12s-failover,PC 1,14762.7,3s / 3c,YES,PASS,victim=PC1 survived_ops=307 dup_grants=0
+19:11:01,166,p1+p2-full-e2e,PC 5,2365.1,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:11:06,167,p2-discovery,PC 6,1063.4,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:11:06,167,p2-direct-p2p,PC 4,611.2,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:11:08,167,p2-dissemination,PC 5,633.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:11:10,167,p2-lease-bench,PC 6,927.7,3s / 3c,YES,PASS,ops=1160 rps=1266.6/s p95=41.78ms dup_grants=0
+19:11:12,167,p2-offline-conflict,PC 4,1965.8,3s / 3c,NO,PASS,reconcile=4.149ms conflicts=1 v7_vs_v8=ok
+19:11:26,167,mute-12s-failover,PC 2,14607.2,3s / 3c,YES,PASS,victim=PC2 survived_ops=311 dup_grants=0
+19:11:35,167,p1+p2-full-e2e,PC 6,8013.3,3s / 3c,YES,FAIL,Full 5-stage E2E + 3-node convergence
+19:11:38,168,p2-discovery,PC 4,959.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:11:39,168,p2-direct-p2p,PC 5,612.3,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:11:41,168,p2-dissemination,PC 6,667.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:11:42,168,p2-lease-bench,PC 4,723.4,3s / 3c,YES,PASS,ops=1142 rps=1589.1/s p95=38.98ms dup_grants=0
+19:11:48,168,p2-offline-conflict,PC 5,3140.1,3s / 3c,YES,PASS,reconcile=2.791ms conflicts=1 v7_vs_v8=ok
+19:12:03,168,mute-12s-failover,PC 3,14609.0,3s / 3c,YES,PASS,victim=PC3 survived_ops=295 dup_grants=0
+19:12:07,168,p1+p2-full-e2e,PC 4,3532.4,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:12:10,169,p2-discovery,PC 5,999.6,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:12:12,169,p2-direct-p2p,PC 6,624.6,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:12:13,169,p2-dissemination,PC 4,632.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:12:15,169,p2-lease-bench,PC 5,747.8,3s / 3c,YES,PASS,ops=1158 rps=1558.6/s p95=37.91ms dup_grants=0
+19:12:21,169,p2-offline-conflict,PC 6,3156.8,3s / 3c,YES,PASS,reconcile=3.163ms conflicts=1 v7_vs_v8=ok
+19:12:36,169,mute-12s-failover,PC 1,14976.5,3s / 3c,YES,PASS,victim=PC1 survived_ops=312 dup_grants=0
+19:12:41,169,p1+p2-full-e2e,PC 5,3536.9,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:12:45,170,p2-discovery,PC 6,1042.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:12:46,170,p2-direct-p2p,PC 4,610.3,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:12:48,170,p2-dissemination,PC 5,632.8,3s / 3c,NO,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:12:50,170,p2-lease-bench,PC 6,1024.2,3s / 3c,NO,PASS,ops=1187 rps=1171.5/s p95=46.32ms dup_grants=0
+19:12:52,170,p2-offline-conflict,PC 4,1970.5,3s / 3c,NO,PASS,reconcile=34.011ms conflicts=1 v7_vs_v8=ok
+19:13:09,170,mute-12s-failover,PC 2,16407.2,3s / 3c,YES,PASS,victim=PC2 survived_ops=303 dup_grants=0
+19:13:12,170,p1+p2-full-e2e,PC 6,2056.3,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+19:13:15,171,p2-discovery,PC 4,954.4,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:13:17,171,p2-direct-p2p,PC 5,609.9,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:13:18,171,p2-dissemination,PC 6,683.5,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:13:19,171,p2-lease-bench,PC 4,689.6,3s / 3c,YES,PASS,ops=1138 rps=1662.0/s p95=36.14ms dup_grants=0
+19:13:24,171,p2-offline-conflict,PC 5,1639.0,3s / 3c,YES,PASS,reconcile=2.572ms conflicts=1 v7_vs_v8=ok
+19:13:38,171,mute-12s-failover,PC 3,14607.0,3s / 3c,NO,PASS,victim=PC3 survived_ops=308 dup_grants=0
+19:13:42,171,p1+p2-full-e2e,PC 4,3536.4,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+19:13:46,172,p2-discovery,PC 5,996.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:13:47,172,p2-direct-p2p,PC 6,623.8,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:13:48,172,p2-dissemination,PC 4,631.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:13:50,172,p2-lease-bench,PC 5,692.9,3s / 3c,YES,PASS,ops=1151 rps=1673.3/s p95=38.95ms dup_grants=0
+19:13:54,172,p2-offline-conflict,PC 6,1692.3,3s / 3c,YES,PASS,reconcile=3.523ms conflicts=1 v7_vs_v8=ok
+19:14:09,172,mute-12s-failover,PC 1,14573.4,3s / 3c,YES,PASS,victim=PC1 survived_ops=286 dup_grants=0
+19:14:13,172,p1+p2-full-e2e,PC 5,2037.8,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+19:14:17,173,p2-discovery,PC 6,1034.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:14:18,173,p2-direct-p2p,PC 4,610.2,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:14:20,173,p2-dissemination,PC 5,630.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:14:21,173,p2-lease-bench,PC 6,964.1,3s / 3c,YES,PASS,ops=1155 rps=1213.3/s p95=35.35ms dup_grants=0
+19:14:23,173,p2-offline-conflict,PC 4,1641.3,3s / 3c,NO,PASS,reconcile=6.897ms conflicts=1 v7_vs_v8=ok
+19:14:38,173,mute-12s-failover,PC 2,14908.7,3s / 3c,YES,PASS,victim=PC2 survived_ops=295 dup_grants=0
+19:14:46,173,p1+p2-full-e2e,PC 6,8015.0,3s / 3c,YES,FAIL,Full 5-stage E2E + 3-node convergence
+19:14:49,174,p2-discovery,PC 4,958.6,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:14:51,174,p2-direct-p2p,PC 5,612.5,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:14:52,174,p2-dissemination,PC 6,671.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:14:53,174,p2-lease-bench,PC 4,765.6,3s / 3c,YES,PASS,ops=1154 rps=1516.4/s p95=43.53ms dup_grants=0
+19:15:00,174,p2-offline-conflict,PC 5,3143.2,3s / 3c,YES,PASS,reconcile=1504.008ms conflicts=1 v7_vs_v8=ok
+19:15:15,174,mute-12s-failover,PC 3,14609.1,3s / 3c,YES,PASS,victim=PC3 survived_ops=287 dup_grants=0
+19:15:18,174,p1+p2-full-e2e,PC 4,3534.8,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:15:23,175,p2-discovery,PC 5,1001.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:15:25,175,p2-direct-p2p,PC 6,623.5,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:15:25,175,p2-dissemination,PC 4,634.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:15:27,175,p2-lease-bench,PC 5,695.0,3s / 3c,YES,PASS,ops=1138 rps=1648.7/s p95=38.1ms dup_grants=0
+19:15:34,175,p2-offline-conflict,PC 6,3164.0,3s / 3c,YES,PASS,reconcile=3.368ms conflicts=1 v7_vs_v8=ok
+19:15:48,175,mute-12s-failover,PC 1,14730.0,3s / 3c,YES,PASS,victim=PC1 survived_ops=300 dup_grants=0
+19:15:52,175,p1+p2-full-e2e,PC 5,2032.5,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:15:57,176,p2-discovery,PC 6,1049.2,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:15:57,176,p2-direct-p2p,PC 4,608.6,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:15:59,176,p2-dissemination,PC 5,639.1,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:16:01,176,p2-lease-bench,PC 6,677.0,3s / 3c,YES,PASS,ops=1147 rps=1722.0/s p95=39.54ms dup_grants=0
+19:16:02,176,p2-offline-conflict,PC 4,1638.9,3s / 3c,YES,PASS,reconcile=2.374ms conflicts=1 v7_vs_v8=ok
+19:16:17,176,mute-12s-failover,PC 2,14907.4,3s / 3c,YES,PASS,victim=PC2 survived_ops=273 dup_grants=0
+19:16:21,176,p1+p2-full-e2e,PC 6,2045.1,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:16:24,177,p2-discovery,PC 4,981.6,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:16:30,177,p2-direct-p2p,PC 5,5108.4,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:16:32,177,p2-dissemination,PC 6,670.4,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:16:33,177,p2-lease-bench,PC 4,611.5,3s / 3c,YES,PASS,ops=1136 rps=1871.0/s p95=37.87ms dup_grants=0
+19:16:37,177,p2-offline-conflict,PC 5,1647.7,3s / 3c,YES,PASS,reconcile=3.278ms conflicts=1 v7_vs_v8=ok
+19:16:53,177,mute-12s-failover,PC 3,15507.9,3s / 3c,YES,PASS,victim=PC3 survived_ops=312 dup_grants=0
+19:16:55,177,p1+p2-full-e2e,PC 4,2033.2,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+19:16:58,178,p2-discovery,PC 5,998.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:17:05,178,p2-direct-p2p,PC 6,5121.2,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:17:06,178,p2-dissemination,PC 4,634.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:17:07,178,p2-lease-bench,PC 5,870.8,3s / 3c,YES,PASS,ops=1159 rps=1337.9/s p95=41.42ms dup_grants=0
+19:17:12,178,p2-offline-conflict,PC 6,1662.5,3s / 3c,YES,PASS,reconcile=3.736ms conflicts=1 v7_vs_v8=ok
+19:17:27,178,mute-12s-failover,PC 1,15027.5,3s / 3c,YES,PASS,victim=PC1 survived_ops=319 dup_grants=0
+19:17:31,178,p1+p2-full-e2e,PC 5,3532.2,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:17:36,179,p2-discovery,PC 6,1025.6,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:17:41,179,p2-direct-p2p,PC 4,5109.2,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:17:42,179,p2-dissemination,PC 5,641.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:17:44,179,p2-lease-bench,PC 6,769.1,3s / 3c,YES,PASS,ops=1140 rps=1505.1/s p95=41.32ms dup_grants=0
+19:17:46,179,p2-offline-conflict,PC 4,1639.1,3s / 3c,YES,PASS,reconcile=2.703ms conflicts=1 v7_vs_v8=ok
+19:18:01,179,mute-12s-failover,PC 2,15808.5,3s / 3c,YES,PASS,victim=PC2 survived_ops=280 dup_grants=0
+19:18:05,179,p1+p2-full-e2e,PC 6,2045.7,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:18:08,180,p2-discovery,PC 4,959.6,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:18:15,180,p2-direct-p2p,PC 5,5109.4,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:18:16,180,p2-dissemination,PC 6,675.8,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:18:17,180,p2-lease-bench,PC 4,766.0,3s / 3c,YES,PASS,ops=1155 rps=1515.3/s p95=36.51ms dup_grants=0
+19:18:23,180,p2-offline-conflict,PC 5,3142.1,3s / 3c,YES,PASS,reconcile=2.55ms conflicts=1 v7_vs_v8=ok
+19:18:39,180,mute-12s-failover,PC 3,15808.3,3s / 3c,YES,PASS,victim=PC3 survived_ops=298 dup_grants=0
+19:18:41,180,p1+p2-full-e2e,PC 4,2031.3,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+19:18:45,181,p2-discovery,PC 5,1006.2,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:18:52,181,p2-direct-p2p,PC 6,5119.0,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:18:53,181,p2-dissemination,PC 4,631.2,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:18:54,181,p2-lease-bench,PC 5,778.0,3s / 3c,YES,PASS,ops=1158 rps=1496.6/s p95=34.1ms dup_grants=0
+19:18:59,181,p2-offline-conflict,PC 6,1663.6,3s / 3c,YES,PASS,reconcile=3.853ms conflicts=1 v7_vs_v8=ok
+19:19:14,181,mute-12s-failover,PC 1,14761.2,3s / 3c,YES,PASS,victim=PC1 survived_ops=304 dup_grants=0
+19:19:18,181,p1+p2-full-e2e,PC 5,2038.4,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+19:19:22,182,p2-discovery,PC 6,1052.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:19:27,182,p2-direct-p2p,PC 4,5107.9,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:19:29,182,p2-dissemination,PC 5,629.8,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:19:30,182,p2-lease-bench,PC 6,815.5,3s / 3c,YES,PASS,ops=1140 rps=1422.5/s p95=33.68ms dup_grants=0
+19:19:32,182,p2-offline-conflict,PC 4,1661.7,3s / 3c,YES,PASS,reconcile=2.059ms conflicts=1 v7_vs_v8=ok
+19:19:47,182,mute-12s-failover,PC 2,14606.6,3s / 3c,YES,PASS,victim=PC2 survived_ops=314 dup_grants=0
+19:19:50,182,p1+p2-full-e2e,PC 6,2044.9,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:19:53,183,p2-discovery,PC 4,960.7,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:20:00,183,p2-direct-p2p,PC 5,5110.2,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:20:01,183,p2-dissemination,PC 6,666.0,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:20:02,183,p2-lease-bench,PC 4,702.9,3s / 3c,YES,PASS,ops=1150 rps=1647.9/s p95=34.46ms dup_grants=0
+19:20:07,183,p2-offline-conflict,PC 5,1973.0,3s / 3c,YES,PASS,reconcile=4.389ms conflicts=1 v7_vs_v8=ok
+19:20:24,183,mute-12s-failover,PC 3,16709.1,3s / 3c,YES,PASS,victim=PC3 survived_ops=302 dup_grants=0
+19:20:27,183,p1+p2-full-e2e,PC 4,3539.9,2s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:20:32,184,p2-discovery,PC 5,1004.4,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:20:38,184,p2-direct-p2p,PC 6,5119.0,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:20:39,184,p2-dissemination,PC 4,637.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:20:41,184,p2-lease-bench,PC 5,778.5,3s / 3c,YES,PASS,ops=1137 rps=1469.6/s p95=37.36ms dup_grants=0
+19:20:46,184,p2-offline-conflict,PC 6,1985.7,3s / 3c,YES,PASS,reconcile=3.862ms conflicts=1 v7_vs_v8=ok
+19:21:00,184,mute-12s-failover,PC 1,14618.4,3s / 3c,YES,PASS,victim=PC1 survived_ops=305 dup_grants=0
+19:21:04,184,p1+p2-full-e2e,PC 5,2042.7,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+19:21:09,185,p2-discovery,PC 6,1054.3,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:21:14,185,p2-direct-p2p,PC 4,5106.7,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:21:15,185,p2-dissemination,PC 5,634.8,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:21:17,185,p2-lease-bench,PC 6,672.6,3s / 3c,YES,PASS,ops=1147 rps=1734.8/s p95=38.35ms dup_grants=0
+19:21:18,185,p2-offline-conflict,PC 4,1644.2,3s / 3c,NO,PASS,reconcile=3.537ms conflicts=1 v7_vs_v8=ok
+19:21:33,185,mute-12s-failover,PC 2,14606.9,3s / 3c,YES,PASS,victim=PC2 survived_ops=299 dup_grants=0
+19:21:42,185,p1+p2-full-e2e,PC 6,8013.7,3s / 3c,YES,FAIL,Full 5-stage E2E + 3-node convergence
+19:21:45,186,p2-discovery,PC 4,962.6,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:21:51,186,p2-direct-p2p,PC 5,5111.4,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:21:53,186,p2-dissemination,PC 6,682.5,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:21:53,186,p2-lease-bench,PC 4,713.3,3s / 3c,YES,PASS,ops=1142 rps=1609.2/s p95=35.7ms dup_grants=0
+19:21:58,186,p2-offline-conflict,PC 5,1647.1,3s / 3c,YES,PASS,reconcile=3.783ms conflicts=1 v7_vs_v8=ok
+19:22:14,186,mute-12s-failover,PC 3,15808.7,3s / 3c,YES,PASS,victim=PC3 survived_ops=293 dup_grants=0
+19:22:17,186,p1+p2-full-e2e,PC 4,3532.6,2s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:22:21,187,p2-discovery,PC 5,996.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:22:28,187,p2-direct-p2p,PC 6,5120.3,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:22:29,187,p2-dissemination,PC 4,634.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:22:30,187,p2-lease-bench,PC 5,593.1,3s / 3c,YES,PASS,ops=1121 rps=1904.5/s p95=38.06ms dup_grants=0
+19:22:37,187,p2-offline-conflict,PC 6,3157.2,3s / 3c,YES,PASS,reconcile=2.476ms conflicts=1 v7_vs_v8=ok
+19:22:52,187,mute-12s-failover,PC 1,14761.6,2s / 3c,NO,PASS,victim=PC1 survived_ops=310 dup_grants=0
+19:22:56,187,p1+p2-full-e2e,PC 5,3536.0,2s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:23:01,188,p2-discovery,PC 6,1039.9,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:23:01,188,p2-direct-p2p,PC 4,5.4,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:23:03,188,p2-dissemination,PC 5,633.5,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:23:05,188,p2-lease-bench,PC 6,943.3,3s / 3c,YES,PASS,ops=1173 rps=1259.9/s p95=41.82ms dup_grants=0
+19:23:08,188,p2-offline-conflict,PC 4,3137.9,3s / 3c,NO,PASS,reconcile=2.458ms conflicts=1 v7_vs_v8=ok
+19:23:24,188,mute-12s-failover,PC 2,16107.6,3s / 3c,YES,PASS,victim=PC2 survived_ops=305 dup_grants=0
+19:23:28,188,p1+p2-full-e2e,PC 6,2044.3,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+19:23:31,189,p2-discovery,PC 4,967.4,3s / 3c,NO,PASS,20/25 users 3-node presence convergence
+19:23:32,189,p2-direct-p2p,PC 5,5.7,3s / 3c,NO,FAIL,Direct UDP P2P peer exchange
+19:23:34,189,p2-dissemination,PC 6,682.8,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:23:35,189,p2-lease-bench,PC 4,674.9,3s / 3c,YES,PASS,ops=1136 rps=1695.5/s p95=39.28ms dup_grants=0
+19:23:39,189,p2-offline-conflict,PC 5,1637.5,3s / 3c,YES,PASS,reconcile=2.511ms conflicts=1 v7_vs_v8=ok
+19:23:54,189,mute-12s-failover,PC 3,14909.4,3s / 3c,YES,PASS,victim=PC3 survived_ops=283 dup_grants=0
+19:23:58,189,p1+p2-full-e2e,PC 4,3532.4,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:24:01,190,p2-discovery,PC 5,998.4,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:24:03,190,p2-direct-p2p,PC 6,621.4,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:24:04,190,p2-dissemination,PC 4,632.1,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:24:05,190,p2-lease-bench,PC 5,770.5,3s / 3c,YES,PASS,ops=1142 rps=1490.7/s p95=41.85ms dup_grants=0
+19:24:10,190,p2-offline-conflict,PC 6,2010.2,3s / 3c,YES,PASS,reconcile=3.48ms conflicts=1 v7_vs_v8=ok
+19:24:25,190,mute-12s-failover,PC 1,15030.2,3s / 3c,NO,PASS,victim=PC1 survived_ops=299 dup_grants=0
+19:24:29,190,p1+p2-full-e2e,PC 5,2060.7,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:24:34,191,p2-discovery,PC 6,1036.6,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:24:35,191,p2-direct-p2p,PC 4,608.4,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:24:36,191,p2-dissemination,PC 5,636.7,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:24:39,191,p2-lease-bench,PC 6,1045.7,3s / 3c,YES,PASS,ops=1188 rps=1151.7/s p95=37.48ms dup_grants=0
+19:24:41,191,p2-offline-conflict,PC 4,1638.4,3s / 3c,YES,PASS,reconcile=4.202ms conflicts=1 v7_vs_v8=ok
+19:24:57,191,mute-12s-failover,PC 2,16409.1,3s / 3c,YES,PASS,victim=PC2 survived_ops=302 dup_grants=0
+19:25:01,191,p1+p2-full-e2e,PC 6,2045.0,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+19:25:04,192,p2-discovery,PC 4,968.8,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:25:05,192,p2-direct-p2p,PC 5,6.5,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:25:07,192,p2-dissemination,PC 6,676.8,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:25:08,192,p2-lease-bench,PC 4,634.8,3s / 3c,YES,PASS,ops=1130 rps=1794.0/s p95=35.8ms dup_grants=0
+19:25:12,192,p2-offline-conflict,PC 5,1641.1,3s / 3c,YES,PASS,reconcile=4.431ms conflicts=1 v7_vs_v8=ok
+19:25:28,192,mute-12s-failover,PC 3,16109.7,3s / 3c,YES,PASS,victim=PC3 survived_ops=305 dup_grants=0
+19:25:30,192,p1+p2-full-e2e,PC 4,2033.4,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+19:25:35,193,p2-discovery,PC 5,997.1,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:25:41,193,p2-direct-p2p,PC 6,5116.6,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:25:42,193,p2-dissemination,PC 4,635.6,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.399 fwd_ovh=4.99
+19:25:44,193,p2-lease-bench,PC 5,897.6,3s / 3c,YES,PASS,ops=1156 rps=1293.8/s p95=42.91ms dup_grants=0
+19:25:48,193,p2-offline-conflict,PC 6,1664.4,3s / 3c,YES,PASS,reconcile=3.849ms conflicts=1 v7_vs_v8=ok
+19:26:03,193,mute-12s-failover,PC 1,14666.5,3s / 3c,NO,PASS,victim=PC1 survived_ops=280 dup_grants=0
+19:26:08,193,p1+p2-full-e2e,PC 5,3533.3,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+19:26:13,194,p2-discovery,PC 6,1023.2,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:26:18,194,p2-direct-p2p,PC 4,5108.4,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:26:19,194,p2-dissemination,PC 5,634.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:26:22,194,p2-lease-bench,PC 6,721.8,3s / 3c,YES,PASS,ops=1144 rps=1610.8/s p95=37.88ms dup_grants=0
+19:26:23,194,p2-offline-conflict,PC 4,1639.7,3s / 3c,YES,PASS,reconcile=2.209ms conflicts=1 v7_vs_v8=ok
+19:26:39,194,mute-12s-failover,PC 2,15508.8,3s / 3c,YES,PASS,victim=PC2 survived_ops=305 dup_grants=0
+19:26:43,194,p1+p2-full-e2e,PC 6,3549.2,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+19:26:46,195,p2-discovery,PC 4,964.9,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:26:53,195,p2-direct-p2p,PC 5,5110.6,3s / 3c,YES,FAIL,Direct UDP P2P peer exchange
+19:26:55,195,p2-dissemination,PC 6,669.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:26:55,195,p2-lease-bench,PC 4,934.5,3s / 3c,YES,PASS,ops=1175 rps=1263.0/s p95=40.88ms dup_grants=0
+19:27:03,195,p2-offline-conflict,PC 5,3145.0,3s / 3c,YES,PASS,reconcile=2.991ms conflicts=1 v7_vs_v8=ok
+19:27:19,195,mute-12s-failover,PC 3,16107.8,3s / 3c,YES,PASS,victim=PC3 survived_ops=292 dup_grants=0
+19:27:22,195,p1+p2-full-e2e,PC 4,3533.7,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:27:26,196,p2-discovery,PC 5,993.0,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:27:28,196,p2-direct-p2p,PC 6,15.5,3s / 3c,NO,FAIL,Direct UDP P2P peer exchange
+19:27:28,196,p2-dissemination,PC 4,633.5,3s / 3c,NO,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:27:30,196,p2-lease-bench,PC 5,849.1,3s / 3c,NO,PASS,ops=1158 rps=1371.6/s p95=41.14ms dup_grants=0
+19:27:35,196,p2-offline-conflict,PC 6,1666.9,3s / 3c,NO,PASS,reconcile=8.384ms conflicts=1 v7_vs_v8=ok
+19:27:50,196,mute-12s-failover,PC 1,14702.0,3s / 3c,NO,PASS,victim=PC1 survived_ops=289 dup_grants=0
+19:27:54,196,p1+p2-full-e2e,PC 5,3533.3,2s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:27:59,197,p2-discovery,PC 6,1025.6,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:27:59,197,p2-direct-p2p,PC 4,610.3,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:28:01,197,p2-dissemination,PC 5,634.3,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:28:03,197,p2-lease-bench,PC 6,833.7,3s / 3c,YES,PASS,ops=1163 rps=1420.7/s p95=40.91ms dup_grants=0
+19:28:06,197,p2-offline-conflict,PC 4,3134.8,3s / 3c,NO,PASS,reconcile=1.859ms conflicts=1 v7_vs_v8=ok
+19:28:22,197,mute-12s-failover,PC 2,16108.3,3s / 3c,YES,PASS,victim=PC2 survived_ops=293 dup_grants=0
+19:28:26,197,p1+p2-full-e2e,PC 6,2045.5,3s / 3c,YES,PASS,Full 5-stage E2E + 3-node convergence
+19:28:29,198,p2-discovery,PC 4,980.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:28:31,198,p2-direct-p2p,PC 5,610.6,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:28:33,198,p2-dissemination,PC 6,662.9,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:28:34,198,p2-lease-bench,PC 4,749.8,3s / 3c,YES,PASS,ops=1140 rps=1529.0/s p95=36.25ms dup_grants=0
+19:28:41,198,p2-offline-conflict,PC 5,3140.6,3s / 3c,YES,PASS,reconcile=2.298ms conflicts=1 v7_vs_v8=ok
+19:28:57,198,mute-12s-failover,PC 3,16107.7,3s / 3c,YES,PASS,victim=PC3 survived_ops=299 dup_grants=0
+19:29:01,198,p1+p2-full-e2e,PC 4,3532.3,3s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:29:04,199,p2-discovery,PC 5,991.6,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:29:05,199,p2-direct-p2p,PC 6,625.1,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:29:06,199,p2-dissemination,PC 4,631.8,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:29:07,199,p2-lease-bench,PC 5,877.0,3s / 3c,YES,PASS,ops=1156 rps=1325.0/s p95=41.28ms dup_grants=0
+19:29:11,199,p2-offline-conflict,PC 6,1662.1,3s / 3c,YES,PASS,reconcile=7.748ms conflicts=1 v7_vs_v8=ok
+19:29:26,199,mute-12s-failover,PC 1,14724.3,3s / 3c,YES,PASS,victim=PC1 survived_ops=292 dup_grants=0
+19:29:29,199,p1+p2-full-e2e,PC 5,2039.0,2s / 3c,NO,PASS,Full 5-stage E2E + 3-node convergence
+19:29:34,200,p2-discovery,PC 6,1020.5,3s / 3c,YES,PASS,20/25 users 3-node presence convergence
+19:29:35,200,p2-direct-p2p,PC 4,610.9,3s / 3c,YES,PASS,Direct UDP P2P peer exchange
+19:29:36,200,p2-dissemination,PC 5,631.8,3s / 3c,YES,PASS,deliv=1.0 dup_rate=0.4 fwd_ovh=5.0
+19:29:37,200,p2-lease-bench,PC 6,768.8,3s / 3c,YES,PASS,ops=1144 rps=1508.9/s p95=39.05ms dup_grants=0
