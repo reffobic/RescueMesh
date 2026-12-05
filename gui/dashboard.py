@@ -860,7 +860,9 @@ class ClusterManager:
             return
 
         needs_cloud = scenario in (
-            "client", "discover", "p2p", "offline", "conflict", "e2e", "lease-scenario", "lease-demo", "lease-bench",
+            "client", "discover", "p2p", "offline", "conflict", "e2e",
+            "lease-scenario", "lease-demo", "lease-bench",
+            "phase2-suite-quick", "phase2-suite-lab",
         )
         if needs_cloud:
             ok2, err2 = self._ensure_cloud_running()
@@ -875,6 +877,7 @@ class ClusterManager:
         env["RM_CLIENT_BIND"] = "127.0.0.1" if "127.0.0.1" in rm_nodes else self.host_ip
         env["RM_ADVERTISE_HOST"] = env["RM_CLIENT_BIND"]
 
+        timeout_s = 90
         if scenario == "client":
             env["RM_SIMULATED_USERS"] = str(params.get("users", 12))
             env["RM_REQUESTS_PER_USER"] = str(params.get("reqs_per_user", 5))
@@ -884,6 +887,12 @@ class ClusterManager:
             cmd = [bin_or_err, "p2p-demo", str(params.get("sub", "all"))]
         elif scenario == "cargo-test":
             cmd = ["cargo", "test"]
+        elif scenario == "phase2-suite-quick":
+            timeout_s = 240
+            cmd = [sys.executable, str(REPO / "stress" / "run_phase2_suite.py"), "--quick", "--nodes", rm_nodes]
+        elif scenario == "phase2-suite-lab":
+            timeout_s = 600
+            cmd = [sys.executable, str(REPO / "stress" / "run_phase2_suite.py"), "--nodes", rm_nodes]
         elif scenario in ("discover", "p2p", "offline", "conflict", "e2e", "lease-scenario", "lease-demo", "lease-bench"):
             cmd = [bin_or_err, scenario]
         else:
@@ -892,12 +901,12 @@ class ClusterManager:
 
         self.push_event("SCENARIO", scenario, f"Running: {' '.join(cmd)}", "info")
         try:
-            proc = subprocess.run(cmd, cwd=str(REPO), env=env, capture_output=True, text=True, timeout=90)
+            proc = subprocess.run(cmd, cwd=str(REPO), env=env, capture_output=True, text=True, timeout=timeout_s)
             combined = (proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")
             metrics = parse_scenario_metrics(scenario, combined)
             self._finish_run(run_obj, proc.returncode == 0, combined.strip(), metrics, t0)
         except subprocess.TimeoutExpired:
-            self._finish_run(run_obj, False, "Scenario timed out after 90s", {}, t0)
+            self._finish_run(run_obj, False, f"Scenario timed out after {timeout_s}s", {}, t0)
         except Exception as e:
             self._finish_run(run_obj, False, f"Execution error: {e}", {}, t0)
 

@@ -428,8 +428,16 @@ async fn scenario_g() {
     let cons = Arc::new(MockConsistencyHook::new());
     let cfg = demo_config(false);
 
-    let peer_count = 8usize;
-    let updates_per_peer = 15usize;
+    let peer_count = std::env::var("RM_P2P_PEERS")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .filter(|&n| n >= 2)
+        .unwrap_or(8);
+    let updates_per_peer = std::env::var("RM_P2P_UPDATES")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .filter(|&n| n >= 1)
+        .unwrap_or(15);
     let mut peers = Vec::with_capacity(peer_count);
     for i in 0..peer_count {
         let id = format!("scale-peer-{i}");

@@ -579,6 +579,8 @@
       { id: "conflict", tag: "Phase 2", title: "Concurrent Lease Conflict", desc: "Two clients race via different nodes; Paxos elects 1 winner & verifies all 3 nodes match" },
       { id: "lease-scenario", tag: "Phase 2", title: "Stale-View Conflict (v7 vs v8)", desc: "Offline client claims from v7 while online client advances to v8; logs visible conflict" },
       { id: "lease-bench", tag: "Stress", title: "Paxos Lease Benchmark", desc: "Measures Paxos resource-lease throughput and latency across the live 3-node cluster" },
+      { id: "phase2-suite-quick", tag: "P2 Sweep", title: "Phase 2 Stress Suite (Quick)", desc: "Runs repeated Discovery convergence, P2P hop sweep, Offline/Conflicts & Lease bench → CSVs + Summary" },
+      { id: "phase2-suite-lab", tag: "Lab Sweep", title: "Phase 2 Full Lab Sweep", desc: "Full multi-repeat sweep (20–100 users, hops 1–3, 5x offline/E2E, Paxos contention) → Report CSVs" },
     ];
 
     let latestState = null;

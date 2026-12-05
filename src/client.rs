@@ -1171,8 +1171,10 @@ pub async fn run_e2e_demo() -> Result<(), String> {
 
     // 3. Direct P2P Dissemination with Duplicate Suppression & Bounded Multi-Hop Forwarding
     let bob_addr: SocketAddr = bob_ep.parse().map_err(|e| format!("{e}"))?;
+    let run_suffix = format!("-e2e-{base}");
     let bob_peers: Vec<(String, SocketAddr, ZoneId)> = peers
         .iter()
+        .filter(|p| p.user_id.ends_with(&run_suffix))
         .filter_map(|p| {
             p.endpoint
                 .parse::<SocketAddr>()
