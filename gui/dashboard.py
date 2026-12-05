@@ -1078,32 +1078,49 @@ def make_handler(manager: ClusterManager):
 
 
 def run_join_agent(code: str, role: str, slot: int, udp_port: int | None) -> None:
-    """Run on PC 2..6: decode pairing code, register with Host, and start node (or print URL for client)."""
+    """Run on PC 2..6: decode pairing code, register with Host, wait for all 3 cloud PCs, and start node."""
     host_ip, http_port, pin = decode_pair_code(code)
     my_ip = detect_lan_ip()
     my_port = udp_port or ((7000 + slot) if role == "node" else 0)
-    url = f"http://{host_ip}:{http_port}/api/pair"
+    pair_url = f"http://{host_ip}:{http_port}/api/pair"
+    state_url = f"http://{host_ip}:{http_port}/api/state"
     payload = json.dumps(
         {"pin": pin, "slot": slot, "role": role, "host": my_ip, "port": my_port}
     ).encode("utf-8")
-    req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
-    print(f"[RescueMesh Pair] Connecting PC {slot} ({role}) to {host_ip}:{http_port}...")
+    req = urllib.request.Request(pair_url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+    print(f"[RescueMesh Pair] Connecting PC {slot} ({role}, {my_ip}:{my_port}) to {host_ip}:{http_port}...")
     with urllib.request.urlopen(req, timeout=8) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     if not data.get("ok"):
         raise SystemExit(f"Pairing rejected: {data.get('error')}")
     rm_nodes = data["rm_nodes"]
-    print(f"[RescueMesh Pair] Paired! RM_NODES={rm_nodes}")
+    print(f"[RescueMesh Pair] Paired! Current RM_NODES={rm_nodes}")
     if role == "client":
         print(f"[RescueMesh Pair] Open the Client Portal in your browser: http://{host_ip}:{http_port}")
         return
+
+    # Barrier: wait until all 3 cloud nodes have real (non-loopback) IPs so every node launches with the exact same RM_NODES!
+    while "127.0.0.1" in rm_nodes:
+        try:
+            with urllib.request.urlopen(state_url, timeout=5) as resp:
+                st = json.loads(resp.read().decode("utf-8"))
+            rm_nodes = st.get("rm_nodes", rm_nodes)
+            ready = sum(1 for n in st.get("nodes", []) if n.get("host") != "127.0.0.1")
+            if "127.0.0.1" not in rm_nodes:
+                break
+            print(f"[RescueMesh Pair] Waiting for all 3 cloud PCs to pair ({ready}/3 ready)... RM_NODES={rm_nodes}")
+        except Exception as e:
+            print(f"[RescueMesh Pair] Polling host ({e})...")
+        time.sleep(1.0)
+
+    print(f"[RescueMesh Pair] All 3 cloud PCs paired! Final RM_NODES={rm_nodes}")
     ok, bin_or_err = ensure_built()
     if not ok:
         raise SystemExit(f"Build failed:\n{bin_or_err}")
     env = os.environ.copy()
     env["RM_NODE_ID"] = str(slot if slot in (1, 2, 3) else 1)
     env["RM_NODES"] = rm_nodes
-    print(f"[RescueMesh Pair] Launching local Rust cloud node...")
+    print(f"[RescueMesh Pair] Launching local Rust cloud node {env['RM_NODE_ID']}...")
     os.execvpe(bin_or_err, [bin_or_err, "node"], env)
 
 
