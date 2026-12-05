@@ -563,6 +563,12 @@ def main() -> None:
     )
     parser.add_argument("--quick", action="store_true", help="Fast verification sweep (fewer repeats/users)")
     parser.add_argument("--auto-cloud", action="store_true", help="Start and stop 3 local cloud nodes automatically")
+    parser.add_argument(
+        "--only",
+        choices=("all", "discovery", "p2p", "offline", "lease", "e2e"),
+        default="all",
+        help="Run a single Phase 2 sweep category or all (default: all)",
+    )
     parser.add_argument("--out", default="", help="Optional output directory name under stress/results/")
     args = parser.parse_args()
 
@@ -570,7 +576,8 @@ def main() -> None:
     nodes = parse_nodes(args.nodes)
     advertise_ip = "127.0.0.1" if all(h == "127.0.0.1" for _, h, _ in nodes) else detect_lan_ip()
 
-    stamp = args.out or f"phase2_{'quick_' if args.quick else 'lab_'}{time.strftime('%Y%m%d_%H%M%S')}"
+    tag = f"{args.only}_" if args.only != "all" else ""
+    stamp = args.out or f"phase2_{tag}{'quick_' if args.quick else 'lab_'}{time.strftime('%Y%m%d_%H%M%S')}"
     out_dir = RESULTS_ROOT / stamp
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -587,18 +594,36 @@ def main() -> None:
         time.sleep(2.5)
 
     try:
-        if args.quick:
-            disc_rows = run_discovery_sweep(nodes, [10, 25], repeats=2, advertise_ip=advertise_ip)
-            p2p_rows = run_p2p_sweep(bin_path, hops_list=[1, 3], peers_list=[8], updates_per_peer=10, repeats=2)
-            off_rows = run_offline_and_conflicts(bin_path, args.nodes, advertise_ip, repeats=2)
-            lease_rows = run_lease_bench_sweep(bin_path, args.nodes, configs=[(8, 8, 15), (16, 4, 15)], repeats=2)
-            e2e_rows = run_e2e_repeats(bin_path, args.nodes, advertise_ip, repeats=2)
-        else:
-            disc_rows = run_discovery_sweep(nodes, [20, 50, 100], repeats=3, advertise_ip=advertise_ip)
-            p2p_rows = run_p2p_sweep(bin_path, hops_list=[1, 2, 3], peers_list=[8, 16], updates_per_peer=20, repeats=3)
-            off_rows = run_offline_and_conflicts(bin_path, args.nodes, advertise_ip, repeats=5)
-            lease_rows = run_lease_bench_sweep(bin_path, args.nodes, configs=[(10, 10, 40), (20, 10, 40), (30, 5, 40)], repeats=3)
-            e2e_rows = run_e2e_repeats(bin_path, args.nodes, advertise_ip, repeats=5)
+        run_all = args.only == "all"
+        disc_rows: list[dict] = []
+        p2p_rows: list[dict] = []
+        off_rows: list[dict] = []
+        lease_rows: list[dict] = []
+        e2e_rows: list[dict] = []
+
+        if run_all or args.only == "discovery":
+            disc_rows = run_discovery_sweep(
+                nodes, [10, 25] if args.quick else [20, 50, 100], repeats=2 if args.quick else 3, advertise_ip=advertise_ip
+            )
+        if run_all or args.only == "p2p":
+            p2p_rows = run_p2p_sweep(
+                bin_path,
+                hops_list=[1, 3] if args.quick else [1, 2, 3],
+                peers_list=[8] if args.quick else [8, 16],
+                updates_per_peer=10 if args.quick else 20,
+                repeats=2 if args.quick else 3,
+            )
+        if run_all or args.only == "offline":
+            off_rows = run_offline_and_conflicts(bin_path, args.nodes, advertise_ip, repeats=2 if args.quick else 5)
+        if run_all or args.only == "lease":
+            lease_rows = run_lease_bench_sweep(
+                bin_path,
+                args.nodes,
+                configs=[(8, 8, 15), (16, 4, 15)] if args.quick else [(10, 10, 40), (20, 10, 40), (30, 5, 40)],
+                repeats=2 if args.quick else 3,
+            )
+        if run_all or args.only == "e2e":
+            e2e_rows = run_e2e_repeats(bin_path, args.nodes, advertise_ip, repeats=2 if args.quick else 5)
 
         write_csv(out_dir / "discovery_runs.csv", disc_rows)
         write_csv(out_dir / "p2p_sweep.csv", p2p_rows)

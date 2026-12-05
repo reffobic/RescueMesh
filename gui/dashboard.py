@@ -863,6 +863,7 @@ class ClusterManager:
             "client", "discover", "p2p", "offline", "conflict", "e2e",
             "lease-scenario", "lease-demo", "lease-bench",
             "phase2-suite-quick", "phase2-suite-lab",
+            "p2-sweep-discovery", "p2-sweep-offline", "p2-sweep-lease", "p2-sweep-e2e",
         )
         if needs_cloud:
             ok2, err2 = self._ensure_cloud_running()
@@ -893,6 +894,11 @@ class ClusterManager:
         elif scenario == "phase2-suite-lab":
             timeout_s = 600
             cmd = [sys.executable, str(REPO / "stress" / "run_phase2_suite.py"), "--nodes", rm_nodes]
+        elif scenario.startswith("p2-sweep-"):
+            only = scenario.replace("p2-sweep-", "", 1)
+            quick_flag = ["--quick"] if params.get("quick") else []
+            timeout_s = 360
+            cmd = [sys.executable, str(REPO / "stress" / "run_phase2_suite.py"), "--only", only, *quick_flag, "--nodes", rm_nodes]
         elif scenario in ("discover", "p2p", "offline", "conflict", "e2e", "lease-scenario", "lease-demo", "lease-bench"):
             cmd = [bin_or_err, scenario]
         else:

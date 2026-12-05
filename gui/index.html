@@ -351,6 +351,20 @@
           </div>
           <div class="scenarios-grid" id="scenariosGrid"></div>
         </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Phase 2 Parameter Sweeps (Individual or Full Suite)</h2>
+              <div class="sub">Run each Phase 2 experiment separately or all together → saves CSVs + PHASE2_SUMMARY.md</div>
+            </div>
+            <label class="field">
+              <input type="checkbox" id="sweepQuickChk" checked />
+              Quick Mode (uncheck for Full Lab Sweep)
+            </label>
+          </div>
+          <div class="scenarios-grid" id="sweepsGrid"></div>
+        </section>
       </div>
 
       <div style="display:flex;flex-direction:column;gap:18px;">
@@ -579,8 +593,15 @@
       { id: "conflict", tag: "Phase 2", title: "Concurrent Lease Conflict", desc: "Two clients race via different nodes; Paxos elects 1 winner & verifies all 3 nodes match" },
       { id: "lease-scenario", tag: "Phase 2", title: "Stale-View Conflict (v7 vs v8)", desc: "Offline client claims from v7 while online client advances to v8; logs visible conflict" },
       { id: "lease-bench", tag: "Stress", title: "Paxos Lease Benchmark", desc: "Measures Paxos resource-lease throughput and latency across the live 3-node cluster" },
-      { id: "phase2-suite-quick", tag: "P2 Sweep", title: "Phase 2 Stress Suite (Quick)", desc: "Runs repeated Discovery convergence, P2P hop sweep, Offline/Conflicts & Lease bench → CSVs + Summary" },
-      { id: "phase2-suite-lab", tag: "Lab Sweep", title: "Phase 2 Full Lab Sweep", desc: "Full multi-repeat sweep (20–100 users, hops 1–3, 5x offline/E2E, Paxos contention) → Report CSVs" },
+    ];
+
+    const SWEEPS = [
+      { id: "p2-sweep-discovery", tag: "P2-A", title: "Discovery & Convergence Sweep", desc: "Sweeps 10–100 users, measures query latency (p95/p99) & verifies 3-node directory equality" },
+      { id: "p2-sweep-p2p", tag: "P2-B", title: "P2P Hop & Peer Sweep", desc: "Sweeps max_hops (1–3) & peer counts; logs delivery rate, dup_rate & fwd_overhead" },
+      { id: "p2-sweep-offline", tag: "P2-C", title: "Offline & Conflict Sweep", desc: "Repeats offline replay, concurrent conflict & v7-vs-v8 stale-view conflict tests" },
+      { id: "p2-sweep-lease", tag: "P2-D", title: "Paxos Lease Contention Sweep", desc: "Sweeps client/resource contention; checks p95/p99, ops/s & duplicate_grants=0 invariant" },
+      { id: "p2-sweep-e2e", tag: "P2-E", title: "Full E2E Convergence Sweep", desc: "Repeats full Phase 1+2 E2E flow & verifies 3-node committed-state convergence" },
+      { id: "phase2-suite-lab", tag: "ALL", title: "Run All 5 Phase 2 Sweeps", desc: "Runs P2-A through P2-E sequentially & generates full PHASE2_SUMMARY.md report" },
     ];
 
     let latestState = null;
@@ -687,6 +708,35 @@
         grid.appendChild(card);
       }
       el("runAllTestsBtn").disabled = busy;
+
+      const sGrid = el("sweepsGrid");
+      sGrid.innerHTML = "";
+      for (const s of SWEEPS) {
+        const key = s.id === "phase2-suite-lab" && el("sweepQuickChk").checked ? "phase2-suite-quick" : s.id;
+        const res = state?.scenario_results?.[key] || state?.scenario_results?.[s.id];
+        const statusHtml = res ? `<span class="badge ${res.status}">${res.status}</span>` : `<span class="tag">${s.tag}</span>`;
+        const card = document.createElement("div");
+        card.className = "scenario-card";
+        card.innerHTML = `
+          <div>
+            <div class="scenario-top"><h3>${s.title}</h3>${statusHtml}</div>
+            <p>${s.desc}</p>
+          </div>
+          <div class="scenario-foot">
+            <span class="pc-ip">${res ? `${res.duration_ms} ms` : "Not run"}</span>
+            <button class="primary" ${busy ? "disabled" : ""} data-sweep="${s.id}">Run</button>
+          </div>
+        `;
+        card.querySelector("[data-sweep]").onclick = () => {
+          const isQuick = el("sweepQuickChk").checked;
+          if (s.id === "phase2-suite-lab") {
+            triggerScenario(isQuick ? "phase2-suite-quick" : "phase2-suite-lab");
+          } else {
+            triggerScenario(s.id, { quick: isQuick });
+          }
+        };
+        sGrid.appendChild(card);
+      }
     }
 
     function renderRunPanel(state) {
@@ -804,7 +854,7 @@
       } catch (e) { console.error(e); }
     }
 
-    async function triggerScenario(id) { await api("/api/run", { scenario: id }); refresh(); }
+    async function triggerScenario(id, params) { await api("/api/run", { scenario: id, params: params || {} }); refresh(); }
 
     el("startLocalBtn").onclick = async () => {
       await api("/api/cluster/start", {
