@@ -1,28 +1,35 @@
 #!/usr/bin/env python3
 """
-RescueMesh Unified 6-PC Control Center & Interactive Client Frontend.
+RescueMesh 6-PC Mission Control Center, Remote Agent & Continuous Campaign Runner.
 Zero external dependencies (Python 3 stdlib only).
 
 Usage:
-  Host PC (runs web dashboard for all 6 PCs):
+  Host PC (e.g. PC 4 — serves Web UI + Campaign Controller + local Client 1 agent):
       python3 gui/dashboard.py [--port 8080]
-  Pair another PC as a Cloud Node (slots 1..3):
+  Cloud Server PCs (PC 1, PC 2, PC 3):
+      python3 gui/dashboard.py --join <PAIR_CODE> --role node --slot 1
       python3 gui/dashboard.py --join <PAIR_CODE> --role node --slot 2
-  Pair another PC as a Client Frontend (slots 4..6):
-      python3 gui/dashboard.py --join <PAIR_CODE> --role client --slot 4
+      python3 gui/dashboard.py --join <PAIR_CODE> --role node --slot 3
+  Client Generator PCs (PC 5, PC 6 — run real load & P2 tests on those physical PCs!):
+      python3 gui/dashboard.py --join <PAIR_CODE> --role client --slot 5
+      python3 gui/dashboard.py --join <PAIR_CODE> --role client --slot 6
 """
 
 from __future__ import annotations
 
 import argparse
 import base64
+import csv
+import hashlib
 import json
+import math
 import os
 import pathlib
 import random
 import re
 import signal
 import socket
+import statistics
 import string
 import struct
 import subprocess
@@ -36,7 +43,9 @@ from urllib.parse import urlparse
 REPO = pathlib.Path(__file__).resolve().parent.parent
 GUI_DIR = pathlib.Path(__file__).resolve().parent
 LOG_DIR = REPO / "demo_logs"
+RESULTS_ROOT = REPO / "stress" / "results"
 LOG_DIR.mkdir(exist_ok=True)
+RESULTS_ROOT.mkdir(parents=True, exist_ok=True)
 
 
 def now_ms() -> int:
@@ -55,7 +64,6 @@ def detect_lan_ip() -> str:
 
 
 def encode_pair_code(ip: str, port: int, pin: str) -> str:
-    """Pack IPv4 (4B) + port (2B) + 2-char PIN (2B) into a compact 13-char code like RM-XXXX-XXXX-XXXXX."""
     raw = socket.inet_aton(ip) + struct.pack("!H", port) + pin[:2].encode("ascii")
     b32 = base64.b32encode(raw).decode("ascii").rstrip("=")
     return f"RM-{b32[:4]}-{b32[4:8]}-{b32[8:]}"
@@ -101,19 +109,18 @@ def udp_exchange(
     targets: list[tuple[str, int]],
     payload: dict,
     expected_key: str,
-    timeout_s: float = 4.0,
+    timeout_s: float = 3.0,
     matcher=None,
 ) -> dict | None:
-    """Broadcast a JSON Msg to targets and wait for a reply carrying expected_key."""
     raw = json.dumps(payload).encode("utf-8")
     for addr in targets:
         try:
             sock.sendto(raw, addr)
         except Exception:
             pass
-    deadline = time.time() + timeout_s
+    deadline = time.perf_counter() + timeout_s
     while True:
-        rem = deadline - time.time()
+        rem = deadline - time.perf_counter()
         if rem <= 0:
             return None
         sock.settimeout(rem)
@@ -127,13 +134,164 @@ def udp_exchange(
             msg = json.loads(data.decode("utf-8"))
         except Exception:
             continue
-        if expected_key in msg:
-            if matcher is None or matcher(msg[expected_key]):
-                return msg[expected_key]
+        if expected_key in msg and (matcher is None or matcher(msg[expected_key])):
+            return msg[expected_key]
+
+
+def probe_node_presence(host: str, port: int, advertise_ip: str) -> tuple[bool, int, str]:
+    """Query one cloud node across zones 0..3; return (reachable, online_count, hex_digest)."""
+    ids: set[str] = set()
+    any_ok = False
+    for z in range(4):
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            s.bind(("0.0.0.0", 0))
+            reply_to = f"{advertise_ip}:{s.getsockname()[1]}"
+            res = udp_exchange(
+                s,
+                [(host, port)],
+                {"DiscoveryQuery": {"filter": {"Zone": z}, "reply_to": reply_to}},
+                "DiscoveryResult",
+                timeout_s=0.45,
+            )
+            if res is not None:
+                any_ok = True
+                for p in res.get("peers", []):
+                    uid = p.get("user_id")
+                    if uid:
+                        ids.add(f"{uid}:v{p.get('version', 1)}:z{p.get('zone', 0)}")
+        finally:
+            s.close()
+    if not any_ok:
+        return False, 0, "—"
+    h = hashlib.sha256(",".join(sorted(ids)).encode("utf-8")).hexdigest()[:8]
+    return True, len(ids), f"0x{h}"
+
+
+def read_host_cpu_pct() -> int:
+    try:
+        if os.path.exists("/proc/stat"):
+            def _read():
+                with open("/proc/stat", "r", encoding="utf-8") as f:
+                    parts = [int(x) for x in f.readline().split()[1:8]]
+                return parts[3] + parts[4], sum(parts)
+            i1, t1 = _read()
+            time.sleep(0.08)
+            i2, t2 = _read()
+            dt = max(1, t2 - t1)
+            return int(round(100.0 * (1.0 - (i2 - i1) / dt)))
+        load1 = os.getloadavg()[0]
+        cpus = os.cpu_count() or 4
+        return min(100, int(round((load1 / cpus) * 100.0)))
+    except Exception:
+        return 0
+
+
+def burn_cpu_background(seconds: int) -> None:
+    """Create genuine multi-thread CPU load on this server PC for load-imbalance tests."""
+    end = time.time() + max(1, seconds)
+    workers = max(2, min(4, (os.cpu_count() or 2)))
+
+    def _spin():
+        x = 1.0001
+        while time.time() < end:
+            for _ in range(10000):
+                x = math.sqrt(x * x + 1.00001) % 1e6
+
+    for _ in range(workers):
+        threading.Thread(target=_spin, daemon=True).start()
+
+
+def parse_scenario_metrics(scenario: str, text: str) -> dict:
+    m: dict = {}
+    for line in text.splitlines():
+        if line.startswith("CLIENT_METRICS,"):
+            for kv in re.findall(r"(\w+)=([0-9.]+)", line):
+                m[kv[0]] = float(kv[1]) if "." in kv[1] else int(kv[1])
+            pn = re.search(r"per_node=\{([^}]*)\}", line)
+            if pn:
+                per_node = {}
+                for pair in pn.group(1).split(","):
+                    if ":" in pair:
+                        k, v = pair.split(":", 1)
+                        per_node[k.strip()] = int(v.strip())
+                m["per_node"] = per_node
+        elif line.startswith("CLIENT_RETRY,"):
+            for kv in re.findall(r"(\w+)=([0-9.]+)", line):
+                m[kv[0]] = float(kv[1]) if "." in kv[1] else int(kv[1])
+        elif line.startswith("LEASE_BENCH,"):
+            for kv in re.findall(r"(\w+)=([0-9.]+)", line):
+                m[kv[0]] = float(kv[1]) if "." in kv[1] else int(kv[1])
+        elif line.startswith("SCALE_METRICS,"):
+            for kv in re.findall(r"(\w+)=([0-9.]+)", line):
+                m[kv[0]] = float(kv[1]) if "." in kv[1] else int(kv[1])
+        elif line.startswith("OFFLINE_DEMO,RECONCILE_MS="):
+            m["reconcile_ms"] = float(line.split("=")[1])
+        elif line.startswith("OFFLINE_DEMO,REPLAYED="):
+            for kv in re.findall(r"(\w+)=([0-9.]+)", line):
+                m[kv[0].lower()] = int(kv[1])
+        elif "test result: ok." in line:
+            tm = re.search(r"(\d+) passed; (\d+) failed", line)
+            if tm:
+                m["tests_passed"] = int(tm.group(1))
+                m["tests_failed"] = int(tm.group(2))
+    return m
+
+
+def execute_rust_task(bin_path: str, task: str, rm_nodes: str, advertise_ip: str, params: dict | None = None) -> tuple[bool, float, str, dict]:
+    params = params or {}
+    env = os.environ.copy()
+    env["RM_NODES"] = rm_nodes
+    env["RM_CLIENT_BIND"] = "127.0.0.1" if "127.0.0.1" in rm_nodes else advertise_ip
+    env["RM_ADVERTISE_HOST"] = env["RM_CLIENT_BIND"]
+    timeout_s = 90
+
+    if task == "client":
+        env["RM_SIMULATED_USERS"] = str(params.get("users", 12))
+        env["RM_REQUESTS_PER_USER"] = str(params.get("reqs_per_user", 5))
+        env["RM_MAX_IN_FLIGHT"] = str(params.get("max_in_flight", 16))
+        cmd = [bin_path, "client"]
+    elif task == "p2p-demo":
+        cmd = [bin_path, "p2p-demo", str(params.get("sub", "all"))]
+    elif task == "cargo-test":
+        cmd = ["cargo", "test"]
+    elif task == "phase2-suite-quick":
+        timeout_s = 240
+        cmd = [sys.executable, str(REPO / "stress" / "run_phase2_suite.py"), "--quick", "--nodes", rm_nodes]
+    elif task == "phase2-suite-lab":
+        timeout_s = 600
+        cmd = [sys.executable, str(REPO / "stress" / "run_phase2_suite.py"), "--nodes", rm_nodes]
+    elif task.startswith("p2-sweep-"):
+        only = task.replace("p2-sweep-", "", 1)
+        quick_flag = ["--quick"] if params.get("quick") else []
+        timeout_s = 360
+        cmd = [sys.executable, str(REPO / "stress" / "run_phase2_suite.py"), "--only", only, *quick_flag, "--nodes", rm_nodes]
+    elif task in ("discover", "p2p", "offline", "conflict", "e2e", "lease-scenario", "lease-demo", "lease-bench"):
+        if task == "lease-bench":
+            env["RM_LEASE_CLIENTS"] = str(params.get("lease_clients", 20))
+            env["RM_LEASE_OPS"] = str(params.get("lease_ops", 40))
+            env["RM_LEASE_RESOURCES"] = str(params.get("lease_resources", 10))
+        cmd = [bin_path, task]
+    else:
+        return False, 0.0, f"Unknown task: {task}", {}
+
+    t0 = time.perf_counter()
+    try:
+        proc = subprocess.run(cmd, cwd=str(REPO), env=env, capture_output=True, text=True, timeout=timeout_s)
+        dur_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+        out = ((proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")).strip()
+        metrics = parse_scenario_metrics(task, out)
+        return proc.returncode == 0, dur_ms, out, metrics
+    except subprocess.TimeoutExpired:
+        dur_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+        return False, dur_ms, f"Timed out after {timeout_s}s", {}
+    except Exception as e:
+        dur_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+        return False, dur_ms, f"Error: {e}", {}
 
 
 class ClientSession:
-    """A live interactive campus user/responder with a real UDP P2P listener + offline queue."""
+    """Interactive Campus User with a live UDP P2P listener + local offline queue."""
 
     def __init__(self, user_id: str, pc_slot: int, role: str, zone: int, capabilities: list[str], advertise_ip: str):
         self.user_id = user_id
@@ -153,14 +311,12 @@ class ClientSession:
         self.dup_suppressed = 0
         self.lock = threading.Lock()
 
-        # Bind dedicated P2P UDP socket so other peers can message this client directly
         self.p2p_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.p2p_sock.bind(("0.0.0.0", 0))
         self.p2p_port = self.p2p_sock.getsockname()[1]
         self.endpoint = f"{advertise_ip}:{self.p2p_port}"
         self._stop = False
-        self._thread = threading.Thread(target=self._p2p_listener, daemon=True)
-        self._thread.start()
+        threading.Thread(target=self._p2p_listener, daemon=True).start()
 
     def _p2p_listener(self) -> None:
         self.p2p_sock.settimeout(0.5)
@@ -223,6 +379,92 @@ class ClientSession:
             }
 
 
+class LocalClientWorker:
+    """Continuous load generator running on a Client PC (either in-process on PC 4 or via --join on PC 5/6)."""
+
+    def __init__(self, slot: int, advertise_ip: str):
+        self.slot = slot
+        self.advertise_ip = advertise_ip
+        self.lock = threading.Lock()
+        self.running = False
+        self.rm_nodes = ""
+        self.users = 8
+        self.reqs_per_user = 10
+        self.max_in_flight = 12
+        self.req_s = 0.0
+        self.p50_ms = 0.0
+        self.p95_ms = 0.0
+        self.total_ok = 0
+        self.total_fail = 0
+        self.retried = 0
+        self.last_task = ""
+        self.last_task_ok: bool | None = None
+        self.last_task_ms = 0.0
+        self._thread: threading.Thread | None = None
+
+    def start(self, rm_nodes: str, users: int = 8, reqs_per_user: int = 10, max_in_flight: int = 12) -> None:
+        with self.lock:
+            self.rm_nodes = rm_nodes
+            self.users = max(1, users)
+            self.reqs_per_user = max(1, reqs_per_user)
+            self.max_in_flight = max(1, max_in_flight)
+            if self.running:
+                return
+            self.running = True
+            self._thread = threading.Thread(target=self._loop, daemon=True)
+            self._thread.start()
+
+    def stop(self) -> None:
+        with self.lock:
+            self.running = False
+
+    def reset_stats(self) -> None:
+        with self.lock:
+            self.req_s = 0.0
+            self.p50_ms = 0.0
+            self.p95_ms = 0.0
+            self.total_ok = 0
+            self.total_fail = 0
+            self.retried = 0
+
+    def _loop(self) -> None:
+        ok, bin_path = ensure_built()
+        if not ok:
+            self.stop()
+            return
+        while True:
+            with self.lock:
+                if not self.running:
+                    break
+                rm_nodes = self.rm_nodes
+                params = {"users": self.users, "reqs_per_user": self.reqs_per_user, "max_in_flight": self.max_in_flight}
+            _, _, _, m = execute_rust_task(bin_path, "client", rm_nodes, self.advertise_ip, params)
+            with self.lock:
+                if m:
+                    self.req_s = round(float(m.get("throughput_rps", 0.0)), 1)
+                    self.p50_ms = round(float(m.get("median_ms", 0.0)), 1)
+                    self.p95_ms = round(float(m.get("p95_ms", 0.0)), 1)
+                    self.total_ok += int(m.get("succeeded", 0))
+                    self.total_fail += int(m.get("failed", 0))
+                    self.retried += int(m.get("retried", 0))
+            time.sleep(0.2)
+
+    def telemetry(self) -> dict:
+        with self.lock:
+            return {
+                "status": "sending" if self.running else "idle",
+                "req_s": self.req_s,
+                "p50_ms": self.p50_ms,
+                "p95_ms": self.p95_ms,
+                "total_ok": self.total_ok,
+                "total_fail": self.total_fail,
+                "retried": self.retried,
+                "last_task": self.last_task,
+                "last_task_ok": self.last_task_ok,
+                "last_task_ms": self.last_task_ms,
+            }
+
+
 class ClusterManager:
     def __init__(self, host_ip: str, http_port: int) -> None:
         self.lock = threading.Lock()
@@ -231,18 +473,26 @@ class ClusterManager:
         self.pin = "".join(random.choices(string.ascii_uppercase + string.digits, k=2))
         self.pair_code = encode_pair_code(host_ip, http_port, self.pin)
 
-        # 6-PC Fleet: PC 1..3 = Cloud Nodes, PC 4..6 = Client Frontends (all reassignable!)
+        # 6-PC Fleet: PC 1..3 = Cloud Servers, PC 4..6 = Client Generators
         self.fleet: dict[int, dict] = {
-            1: {"slot": 1, "label": "PC 1", "role": "node", "node_id": 1, "host": "127.0.0.1", "port": 7001, "mode": "local", "status": "stopped", "last_event": ""},
-            2: {"slot": 2, "label": "PC 2", "role": "node", "node_id": 2, "host": "127.0.0.1", "port": 7002, "mode": "local", "status": "stopped", "last_event": ""},
-            3: {"slot": 3, "label": "PC 3", "role": "node", "node_id": 3, "host": "127.0.0.1", "port": 7003, "mode": "local", "status": "stopped", "last_event": ""},
-            4: {"slot": 4, "label": "PC 4", "role": "client", "node_id": None, "host": "127.0.0.1", "port": 0, "mode": "local", "status": "idle", "last_event": "Ready for campus users"},
-            5: {"slot": 5, "label": "PC 5", "role": "client", "node_id": None, "host": "127.0.0.1", "port": 0, "mode": "local", "status": "idle", "last_event": "Ready for campus users"},
-            6: {"slot": 6, "label": "PC 6", "role": "client", "node_id": None, "host": "127.0.0.1", "port": 0, "mode": "local", "status": "idle", "last_event": "Ready for campus users"},
+            1: self._make_slot(1, "node", 1, "127.0.0.1", 7001),
+            2: self._make_slot(2, "node", 2, "127.0.0.1", 7002),
+            3: self._make_slot(3, "node", 3, "127.0.0.1", 7003),
+            4: self._make_slot(4, "client", None, host_ip, 0),
+            5: self._make_slot(5, "client", None, "127.0.0.1", 0),
+            6: self._make_slot(6, "client", None, "127.0.0.1", 0),
         }
+        self.fleet[4]["status"] = "idle"
+        self.fleet[4]["mode"] = "host"
+        self.fleet[4]["last_event"] = "Host UI + Client 1 ready"
+
         self.procs: dict[int, subprocess.Popen] = {}
         self.log_files: dict[int, object] = {}
+        self.muted_until: dict[int, float] = {}
+        self.agent_cmds: dict[int, list[dict]] = {i: [] for i in range(1, 7)}
+        self.agent_task_results: dict[str, dict] = {}
         self.clients: dict[str, ClientSession] = {}
+        self.local_client_worker = LocalClientWorker(4, host_ip)
 
         self.settings = {
             "policy": "weighted",
@@ -250,6 +500,8 @@ class ClusterManager:
             "fail_period_s": 10,
             "fail_max_s": 4,
             "work_iters": 0,
+            "load_users": 8,
+            "load_reqs": 10,
         }
 
         self.runs: list[dict] = []
@@ -257,11 +509,70 @@ class ClusterManager:
         self.active_run: dict | None = None
         self.scenario_results: dict[str, dict] = {}
 
+        # Continuous Campaign state
+        self.campaign: dict = {
+            "running": False,
+            "cycle": 0,
+            "stage": "idle",
+            "duration_min": 150,
+            "started_at": 0.0,
+            "ends_at": 0.0,
+            "pass_count": 0,
+            "fail_count": 0,
+            "out_dir": "",
+            "history": [],
+            "total_lease_ops": 0,
+            "total_dup_grants": 0,
+        }
+        self._campaign_stop = threading.Event()
+
+        # Background probe thread for live 3-node presence digests & convergence
+        self.convergence = {
+            "servers_ready": 0,
+            "clients_active": 1,
+            "presence_converged": False,
+            "leases_safe": True,
+        }
+        threading.Thread(target=self._monitor_loop, daemon=True).start()
+
+    @staticmethod
+    def _make_slot(slot: int, role: str, node_id: int | None, host: str, port: int) -> dict:
+        return {
+            "slot": slot,
+            "label": f"PC {slot}",
+            "role": role,
+            "node_id": node_id,
+            "host": host,
+            "port": port,
+            "mode": "local",
+            "status": "stopped" if role == "node" else "idle",
+            "pid": None,
+            "cpu_pct": 0,
+            "p2_online": 0,
+            "pres_digest": "—",
+            "mute_left_s": 0,
+            "req_s": 0.0,
+            "p50_ms": 0.0,
+            "p95_ms": 0.0,
+            "total_ok": 0,
+            "total_fail": 0,
+            "retried": 0,
+            "last_task": "",
+            "last_task_ok": None,
+            "last_task_ms": 0.0,
+            "last_event": "",
+            "last_hb": 0.0,
+        }
+
     def cloud_slots(self) -> list[dict]:
-        """Return the 3 fleet entries assigned as cloud nodes, ordered by node_id (1, 2, 3)."""
         nodes = [f for f in self.fleet.values() if f["role"] == "node"]
         nodes.sort(key=lambda x: x.get("node_id") or x["slot"])
         return nodes[:3]
+
+    def client_slots(self) -> list[dict]:
+        cls = [f for f in self.fleet.values() if f["role"] == "client"]
+        cls.sort(key=lambda x: x["slot"])
+        return cls
 
     def cloud_targets(self) -> list[tuple[str, int]]:
         with self.lock:
@@ -274,16 +585,76 @@ class ClusterManager:
     def push_event(self, kind: str, source: str, message: str, level: str = "info") -> None:
         with self.lock:
             self.events.append(
-                {
-                    "ts": time.strftime("%H:%M:%S"),
-                    "kind": kind,
-                    "source": source,
-                    "message": message,
-                    "level": level,
-                }
+                {"ts": time.strftime("%H:%M:%S"), "kind": kind, "source": source, "message": message, "level": level}
             )
             if len(self.events) > 250:
                 self.events = self.events[-250:]
+
+    def _monitor_loop(self) -> None:
+        """Periodically probe all 3 cloud servers for presence count, digest, and convergence."""
+        while True:
+            try:
+                with self.lock:
+                    cloud = [dict(c) for c in self.cloud_slots()]
+                    local_t = self.local_client_worker.telemetry()
+                    self.fleet[4].update(local_t)
+                    self.fleet[4]["last_hb"] = time.time()
+
+                adv_ip = "127.0.0.1" if all(c["host"] == "127.0.0.1" for c in cloud) else self.host_ip
+                digests = []
+                ready_cnt = 0
+                for c in cloud:
+                    slot = c["slot"]
+                    nid = c.get("node_id") or slot
+                    with self.lock:
+                        p = self.procs.get(nid)
+                        is_local = self.fleet[slot]["mode"] == "local"
+                        mute_left = max(0, int(round(self.muted_until.get(slot, 0) - time.time())))
+                        if is_local:
+                            self.fleet[slot]["pid"] = p.pid if (p and p.poll() is None) else None
+                            self.fleet[slot]["mute_left_s"] = mute_left
+
+                    if mute_left > 0:
+                        with self.lock:
+                            self.fleet[slot]["status"] = "muted"
+                        continue
+
+                    reachable, p2_cnt, dig = probe_node_presence(c["host"], int(c["port"]), adv_ip)
+                    with self.lock:
+                        if reachable:
+                            ready_cnt += 1
+                            digests.append(dig)
+                            if self.fleet[slot]["status"] != "muted":
+                                self.fleet[slot]["status"] = "ready"
+                            self.fleet[slot]["p2_online"] = p2_cnt
+                            self.fleet[slot]["pres_digest"] = dig
+                            if is_local:
+                                self.fleet[slot]["cpu_pct"] = read_host_cpu_pct()
+                        else:
+                            if is_local:
+                                alive = p is not None and p.poll() is None
+                                self.fleet[slot]["status"] = "muted" if alive else "stopped"
+                            elif time.time() - self.fleet[slot]["last_hb"] > 8 and self.fleet[slot]["status"] == "ready":
+                                self.fleet[slot]["status"] = "muted"
+                            self.fleet[slot]["pres_digest"] = "—"
+
+                with self.lock:
+                    cl_online = sum(
+                        1
+                        for f in self.client_slots()
+                        if f["mode"] == "host" or (time.time() - f.get("last_hb", 0) < 10)
+                    )
+                    self.convergence = {
+                        "servers_ready": ready_cnt,
+                        "clients_active": max(1, cl_online),
+                        "presence_converged": ready_cnt == 3 and len(set(digests)) == 1,
+                        "leases_safe": self.campaign["total_dup_grants"] == 0,
+                    }
+            except Exception:
+                pass
+            time.sleep(2.0)
+
+    # -------- Pairing & Remote Agent Heartbeat --------
 
     def register_remote_pc(self, pin: str, slot: int, role: str, host: str, port: int) -> tuple[bool, str]:
         with self.lock:
@@ -295,7 +666,8 @@ class ClusterManager:
             node_id = None
             if role == "node":
                 used = {f["node_id"] for s, f in self.fleet.items() if s != slot and f["role"] == "node" and f["node_id"]}
-                node_id = self.fleet[slot].get("node_id") if self.fleet[slot].get("node_id") in (1, 2, 3) else next((i for i in (1, 2, 3) if i not in used), 1)
+                cur = self.fleet[slot].get("node_id")
+                node_id = cur if cur in (1, 2, 3) else next((i for i in (1, 2, 3) if i not in used), 1)
                 port = port or (7000 + node_id)
             self.fleet[slot].update(
                 {
@@ -304,13 +676,142 @@ class ClusterManager:
                     "host": host,
                     "port": port,
                     "mode": "remote",
-                    "status": "paired",
-                    "last_event": f"Paired as {role}" + (f" #{node_id}" if node_id else ""),
+                    "status": "paired" if role == "node" else "idle",
+                    "last_hb": time.time(),
+                    "last_event": f"Paired {host} as {role}" + (f" #{node_id}" if node_id else ""),
                 }
             )
             rm_nodes = self.rm_nodes_str()
-        self.push_event("PAIR", f"PC {slot}", f"Paired {host} as {role}" + (f" (Node {node_id})" if node_id else ""), "ok")
+        self.push_event("PAIR", f"PC {slot}", f"Paired {host} as {role}" + (f" (Server {node_id})" if node_id else ""), "ok")
         return True, rm_nodes
+
+    def handle_agent_heartbeat(self, body: dict) -> dict:
+        slot = int(body.get("slot", 0))
+        with self.lock:
+            if slot in self.fleet:
+                f = self.fleet[slot]
+                f["last_hb"] = time.time()
+                for k in (
+                    "pid", "status", "cpu_pct", "mute_left_s", "last_event",
+                    "req_s", "p50_ms", "p95_ms", "total_ok", "total_fail", "retried",
+                    "last_task", "last_task_ok", "last_task_ms",
+                ):
+                    if k in body and body[k] is not None:
+                        f[k] = body[k]
+            if "task_result" in body and body["task_result"]:
+                tr = body["task_result"]
+                self.agent_task_results[tr["task_id"]] = tr
+            cmds = list(self.agent_cmds.get(slot, []))
+            self.agent_cmds[slot] = []
+            rm_nodes = self.rm_nodes_str()
+        return {"ok": True, "commands": cmds, "rm_nodes": rm_nodes}
+
+    def queue_server_action(self, slot: int, action: str, seconds: int = 0) -> tuple[bool, str]:
+        with self.lock:
+            if slot not in self.fleet or self.fleet[slot]["role"] != "node":
+                return False, f"PC {slot} is not a cloud server"
+            is_local = self.fleet[slot]["mode"] == "local"
+            nid = self.fleet[slot].get("node_id") or slot
+            rm_nodes = self.rm_nodes_str()
+            cfg = dict(self.settings)
+
+        if not is_local:
+            cmd = {"cmd": action, "seconds": seconds, "rm_nodes": rm_nodes, "policy": cfg["policy"], "fail_inject": cfg["fail_inject"]}
+            with self.lock:
+                self.agent_cmds[slot].append(cmd)
+                if action == "mute":
+                    self.muted_until[slot] = time.time() + seconds
+                    self.fleet[slot]["status"] = "muted"
+                    self.fleet[slot]["mute_left_s"] = seconds
+                    self.fleet[slot]["last_event"] = f"MUTED for {seconds}s (SIGSTOP)"
+                elif action == "kill":
+                    self.fleet[slot]["status"] = "stopped"
+                    self.fleet[slot]["last_event"] = "Killed via dashboard"
+            self.push_event("FAULT", f"PC {slot}", f"Sent {action} ({seconds}s) to remote Server {nid}", "warn")
+            return True, f"Sent {action} to PC {slot}"
+
+        # Local node action
+        if action == "mute":
+            threading.Thread(target=self._local_mute_node, args=(slot, nid, seconds), daemon=True).start()
+            return True, f"Muted local Node {nid} for {seconds}s"
+        elif action == "cpu":
+            burn_cpu_background(seconds or 25)
+            self.push_event("LOAD", f"PC {slot}", f"Injected CPU burn ({seconds}s) on Node {nid}", "warn")
+            return True, f"CPU burn {seconds}s started"
+        elif action == "kill":
+            with self.lock:
+                p = self.procs.pop(nid, None)
+                if p:
+                    try:
+                        p.kill()
+                    except Exception:
+                        pass
+                self.fleet[slot]["status"] = "stopped"
+                self.fleet[slot]["pid"] = None
+                self.fleet[slot]["last_event"] = "Killed via dashboard"
+            self.push_event("FAULT", f"PC {slot}", f"Killed local Node {nid}", "err")
+            return True, f"Killed Node {nid}"
+        elif action == "restart":
+            ok, bin_or_err = ensure_built()
+            if not ok:
+                return False, bin_or_err
+            self._start_single_local_node(slot, nid, bin_or_err, rm_nodes, cfg)
+            self.push_event("CLUSTER", f"PC {slot}", f"Restarted local Node {nid}", "ok")
+            return True, f"Restarted Node {nid}"
+        return False, f"Unknown action {action}"
+
+    def _local_mute_node(self, slot: int, nid: int, seconds: int) -> None:
+        with self.lock:
+            p = self.procs.get(nid)
+            if not p or p.poll() is not None:
+                return
+            self.muted_until[slot] = time.time() + seconds
+            self.fleet[slot]["status"] = "muted"
+            self.fleet[slot]["mute_left_s"] = seconds
+            self.fleet[slot]["last_event"] = f"MUTED for {seconds}s (SIGSTOP)"
+        self.push_event("FAULT", f"PC {slot}", f"Server {nid} frozen (SIGSTOP) for {seconds}s", "warn")
+        try:
+            os.kill(p.pid, signal.SIGSTOP)
+        except Exception:
+            return
+        time.sleep(max(1, seconds))
+        try:
+            os.kill(p.pid, signal.SIGCONT)
+        except Exception:
+            pass
+        with self.lock:
+            self.muted_until.pop(slot, None)
+            self.fleet[slot]["mute_left_s"] = 0
+            self.fleet[slot]["status"] = "ready"
+            self.fleet[slot]["last_event"] = "Revived (SIGCONT) & syncing"
+        self.push_event("RECOVER", f"PC {slot}", f"Server {nid} revived (SIGCONT) after {seconds}s mute", "ok")
+
+    def _start_single_local_node(self, slot: int, nid: int, bin_path: str, rm_nodes: str, cfg: dict) -> None:
+        with self.lock:
+            old = self.procs.pop(nid, None)
+            if old:
+                try:
+                    old.terminate()
+                    old.wait(timeout=1.5)
+                except Exception:
+                    try:
+                        old.kill()
+                    except Exception:
+                        pass
+            env = os.environ.copy()
+            env["RM_NODES"] = rm_nodes
+            env["RM_NODE_ID"] = str(nid)
+            env["RM_POLICY"] = str(cfg.get("policy", "weighted"))
+            env["RM_PLAN_WORK_ITERS"] = str(cfg.get("work_iters", 0))
+            if cfg.get("fail_inject"):
+                env["RM_FAIL_INJECT"] = "1"
+                env["RM_FAIL_PERIOD_S"] = str(cfg.get("fail_period_s", 10))
+                env["RM_FAIL_MAX_S"] = str(cfg.get("fail_max_s", 4))
+            lf = open(LOG_DIR / f"node{nid}.log", "w", encoding="utf-8")
+            p = subprocess.Popen([bin_path, "node"], cwd=str(REPO), env=env, stdout=lf, stderr=subprocess.STDOUT)
+            self.procs[nid] = p
+            self.log_files[nid] = lf
+            self.fleet[slot].update({"status": "ready", "pid": p.pid, "last_event": f"Listening :{self.fleet[slot]['port']}"})
 
     def update_fleet(self, items: list[dict]) -> None:
         with self.lock:
@@ -328,16 +829,8 @@ class ClusterManager:
                     next_nid += 1
                     if port == 0:
                         port = 7000 + node_id
-                self.fleet[slot].update(
-                    {
-                        "label": str(item.get("label") or f"PC {slot}"),
-                        "role": role,
-                        "node_id": node_id,
-                        "host": host,
-                        "port": port,
-                    }
-                )
-        self.push_event("FLEET", "cluster", f"Updated 6-PC assignments · RM_NODES={self.rm_nodes_str()}", "info")
+                self.fleet[slot].update({"label": str(item.get("label") or f"PC {slot}"), "role": role, "node_id": node_id, "host": host, "port": port})
+        self.push_event("FLEET", "cluster", f"Updated 6-PC topology · RM_NODES={self.rm_nodes_str()}", "info")
 
     def start_local_cluster(self, settings: dict | None = None) -> tuple[bool, str]:
         ok, bin_or_err = ensure_built()
@@ -347,8 +840,7 @@ class ClusterManager:
         with self.lock:
             if settings:
                 self.settings.update(settings)
-            cloud = self.cloud_slots()
-            for idx, entry in enumerate(cloud):
+            for idx, entry in enumerate(self.cloud_slots()):
                 nid = entry["node_id"] or (idx + 1)
                 entry["node_id"] = nid
                 entry["host"] = "127.0.0.1"
@@ -356,43 +848,11 @@ class ClusterManager:
                 entry["mode"] = "local"
             rm_nodes = self.rm_nodes_str()
             cfg = dict(self.settings)
+            cloud = [(e["slot"], e["node_id"]) for e in self.cloud_slots()]
 
-        env = os.environ.copy()
-        env["RM_NODES"] = rm_nodes
-        env["RM_POLICY"] = str(cfg.get("policy", "weighted"))
-        env["RM_PLAN_WORK_ITERS"] = str(cfg.get("work_iters", 0))
-        if cfg.get("fail_inject"):
-            env["RM_FAIL_INJECT"] = "1"
-            env["RM_FAIL_PERIOD_S"] = str(cfg.get("fail_period_s", 10))
-            env["RM_FAIL_MAX_S"] = str(cfg.get("fail_max_s", 4))
-        else:
-            env.pop("RM_FAIL_INJECT", None)
-
-        with self.lock:
-            for entry in self.cloud_slots():
-                nid = entry["node_id"]
-                log_path = LOG_DIR / f"node{nid}.log"
-                lf = open(log_path, "w", encoding="utf-8")
-                node_env = env.copy()
-                node_env["RM_NODE_ID"] = str(nid)
-                p = subprocess.Popen(
-                    [bin_or_err, "node"],
-                    cwd=str(REPO),
-                    env=node_env,
-                    stdout=lf,
-                    stderr=subprocess.STDOUT,
-                )
-                self.procs[nid] = p
-                self.log_files[nid] = lf
-                entry["status"] = "online"
-                entry["last_event"] = f"Listening on :{entry['port']}"
-
-        self.push_event(
-            "CLUSTER",
-            "host",
-            f"Started 3 cloud nodes (policy={cfg['policy']}, fail_inject={cfg['fail_inject']})",
-            "ok",
-        )
+        for slot, nid in cloud:
+            self._start_single_local_node(slot, nid, bin_or_err, rm_nodes, cfg)
+        self.push_event("CLUSTER", "host", f"Started 3 local cloud nodes (policy={cfg['policy']})", "ok")
         return True, "3 local cloud nodes started"
 
     def stop_local_cluster(self) -> None:
@@ -400,7 +860,7 @@ class ClusterManager:
             for nid, p in list(self.procs.items()):
                 try:
                     p.terminate()
-                    p.wait(timeout=2)
+                    p.wait(timeout=1.5)
                 except Exception:
                     try:
                         p.kill()
@@ -416,7 +876,51 @@ class ClusterManager:
             for entry in self.fleet.values():
                 if entry["role"] == "node" and entry["mode"] == "local":
                     entry["status"] = "stopped"
+                    entry["pid"] = None
         self.push_event("CLUSTER", "host", "Stopped local cloud nodes", "warn")
+
+    def restart_all_servers(self, settings: dict | None = None) -> tuple[bool, str]:
+        with self.lock:
+            if settings:
+                self.settings.update(settings)
+            slots = [c["slot"] for c in self.cloud_slots()]
+        for s in slots:
+            self.queue_server_action(s, "restart")
+        return True, "Restart command dispatched to all 3 cloud servers"
+
+    def start_all_clients(self, users: int = 8, reqs: int = 10) -> tuple[bool, str]:
+        ok, err = self._ensure_cloud_running()
+        if not ok:
+            return False, err
+        with self.lock:
+            rm_nodes = self.rm_nodes_str()
+            self.settings["load_users"] = users
+            self.settings["load_reqs"] = reqs
+            c_slots = [dict(c) for c in self.client_slots()]
+        for c in c_slots:
+            if c["mode"] == "host":
+                self.local_client_worker.start(rm_nodes, users, reqs, max(users, 12))
+            elif c["mode"] == "remote":
+                with self.lock:
+                    self.agent_cmds[c["slot"]].append({"cmd": "start_load", "users": users, "reqs_per_user": reqs, "max_in_flight": max(users, 12), "rm_nodes": rm_nodes})
+        self.push_event("LOAD", "clients", f"Started continuous load on all active Client PCs ({users} users × {reqs} reqs/batch)", "ok")
+        return True, "Started all clients"
+
+    def stop_all_clients(self) -> None:
+        self.local_client_worker.stop()
+        with self.lock:
+            for c in self.client_slots():
+                if c["mode"] == "remote":
+                    self.agent_cmds[c["slot"]].append({"cmd": "stop_load"})
+        self.push_event("LOAD", "clients", "Stopped continuous client load", "warn")
+
+    def reset_client_stats(self) -> None:
+        self.local_client_worker.reset_stats()
+        with self.lock:
+            for c in self.client_slots():
+                c.update({"req_s": 0.0, "p50_ms": 0.0, "p95_ms": 0.0, "total_ok": 0, "total_fail": 0, "retried": 0})
+                if c["mode"] == "remote":
+                    self.agent_cmds[c["slot"]].append({"cmd": "reset_stats"})
 
     def _ensure_cloud_running(self) -> tuple[bool, str]:
         with self.lock:
@@ -429,7 +933,265 @@ class ClusterManager:
             time.sleep(2.2)
         return True, ""
 
-    # -------- Interactive Campus Client APIs (Real UDP + Paxos CLI) --------
+    # -------- Dispatch Task to a Specific Client PC (PC 4, PC 5, or PC 6) --------
+
+    def dispatch_client_task(self, slot: int, task: str, params: dict | None = None, wait: bool = False) -> tuple[bool, dict]:
+        params = params or {}
+        ok, err = self._ensure_cloud_running()
+        if not ok:
+            return False, {"error": err}
+        with self.lock:
+            c = self.fleet.get(slot)
+            is_remote = c is not None and c["mode"] == "remote" and (time.time() - c.get("last_hb", 0) < 12)
+            rm_nodes = self.rm_nodes_str()
+
+        if is_remote:
+            task_id = f"t-{slot}-{now_ms()}"
+            with self.lock:
+                self.agent_cmds[slot].append({"cmd": "run_task", "task_id": task_id, "task": task, "params": params, "rm_nodes": rm_nodes})
+            if not wait:
+                self.push_event("CLIENT_TASK", f"PC {slot}", f"Dispatched {task} to remote PC {slot}", "info")
+                return True, {"dispatched": True, "task_id": task_id}
+            deadline = time.time() + 120
+            while time.time() < deadline:
+                with self.lock:
+                    res = self.agent_task_results.pop(task_id, None)
+                if res is not None:
+                    return bool(res.get("ok")), res
+                time.sleep(0.3)
+            return False, {"ok": False, "duration_ms": 120000, "output": f"PC {slot} timed out on {task}", "metrics": {}}
+
+        # Execute on Host PC (PC 4)
+        ok_b, bin_path = ensure_built()
+        if not ok_b:
+            return False, {"ok": False, "duration_ms": 0, "output": bin_path, "metrics": {}}
+        adv_ip = "127.0.0.1" if "127.0.0.1" in rm_nodes else self.host_ip
+        passed, dur_ms, out, metrics = execute_rust_task(bin_path, task, rm_nodes, adv_ip, params)
+        with self.lock:
+            if slot in self.fleet:
+                self.fleet[slot].update({"last_task": task, "last_task_ok": passed, "last_task_ms": dur_ms})
+        return passed, {"ok": passed, "duration_ms": dur_ms, "output": out, "metrics": metrics}
+
+    # -------- Continuous Automated Campaign Engine --------
+
+    def start_campaign(self, duration_min: float = 150.0) -> tuple[bool, str]:
+        with self.lock:
+            if self.campaign["running"]:
+                return False, "Campaign is already running"
+        ok, err = self._ensure_cloud_running()
+        if not ok:
+            return False, err
+
+        stamp = f"campaign_{time.strftime('%Y%m%d_%H%M%S')}"
+        out_dir = RESULTS_ROOT / stamp
+        out_dir.mkdir(parents=True, exist_ok=True)
+        now = time.time()
+        self._campaign_stop.clear()
+        with self.lock:
+            self.campaign = {
+                "running": True,
+                "cycle": 0,
+                "stage": "starting",
+                "duration_min": duration_min,
+                "started_at": now,
+                "ends_at": now + duration_min * 60.0,
+                "pass_count": 0,
+                "fail_count": 0,
+                "out_dir": str(out_dir),
+                "history": [],
+                "total_lease_ops": 0,
+                "total_dup_grants": 0,
+            }
+        threading.Thread(target=self._campaign_loop, args=(out_dir,), daemon=True).start()
+        self.push_event("CAMPAIGN", "controller", f"Started continuous campaign ({duration_min} min) -> {out_dir}", "ok")
+        return True, str(out_dir)
+
+    def stop_campaign(self) -> None:
+        self._campaign_stop.set()
+        self.stop_all_clients()
+        with self.lock:
+            self.campaign["running"] = False
+            self.campaign["stage"] = "stopped"
+        self.push_event("CAMPAIGN", "controller", "Campaign stopped by user", "warn")
+
+    def _record_stage(self, out_dir: pathlib.Path, cycle: int, stage: str, pc_label: str, dur_ms: float, passed: bool, detail: str) -> None:
+        with self.lock:
+            conv = dict(self.convergence)
+            fleet_txt = f"{conv['servers_ready']}s / {conv['clients_active']}c"
+            conv_txt = "YES" if conv["presence_converged"] else "NO"
+            entry = {
+                "ts": time.strftime("%H:%M:%S"),
+                "cycle": cycle,
+                "stage": stage,
+                "pc": pc_label,
+                "duration_ms": round(dur_ms, 1),
+                "fleet": fleet_txt,
+                "converged": conv_txt,
+                "status": "PASS" if passed else "FAIL",
+                "detail": detail[:160],
+            }
+            self.campaign["history"].insert(0, entry)
+            self.campaign["history"] = self.campaign["history"][:120]
+            if passed:
+                self.campaign["pass_count"] += 1
+            else:
+                self.campaign["fail_count"] += 1
+            hist_path = out_dir / "campaign_stages.csv"
+            write_header = not hist_path.exists()
+            with open(hist_path, "a", newline="", encoding="utf-8") as f:
+                w = csv.DictWriter(f, fieldnames=list(entry.keys()))
+                if write_header:
+                    w.writeheader()
+                w.writerow(entry)
+        self.push_event("CAMPAIGN", stage, f"Cycle {cycle} ({pc_label}): {'PASS' if passed else 'FAIL'} ({round(dur_ms)}ms) {detail[:80]}", "ok" if passed else "err")
+
+    def _write_campaign_summary(self, out_dir: pathlib.Path) -> None:
+        with self.lock:
+            c = dict(self.campaign)
+            rm_nodes = self.rm_nodes_str()
+            cl = [dict(x) for x in self.client_slots()]
+        elapsed_min = round((time.time() - c["started_at"]) / 60.0, 2) if c["started_at"] else 0.0
+        total_ok = sum(x["total_ok"] for x in cl)
+        total_fail = sum(x["total_fail"] for x in cl)
+        md = "\n".join(
+            [
+                "# RescueMesh Continuous Campaign Summary",
+                "",
+                f"- **Cluster (`RM_NODES`):** `{rm_nodes}`",
+                f"- **Cycles Completed:** `{c['cycle']}` | **Elapsed:** `{elapsed_min} min`",
+                f"- **Stage Results:** `PASS={c['pass_count']}`, `FAIL={c['fail_count']}`",
+                f"- **Phase 1 Client Requests Completed (PC 4–6):** `total_ok={total_ok}`, `total_fail={total_fail}`",
+                f"- **Paxos Lease Ops Executed:** `total_ops={c['total_lease_ops']}`, `duplicate_grants={c['total_dup_grants']}` (Safety Invariant = 0)",
+                f"- **Stage CSV:** `{out_dir / 'campaign_stages.csv'}`",
+                "",
+            ]
+        )
+        (out_dir / "CAMPAIGN_SUMMARY.md").write_text(md, encoding="utf-8")
+
+    def _campaign_loop(self, out_dir: pathlib.Path) -> None:
+        try:
+            # Start continuous background load on all connected client PCs
+            self.start_all_clients(self.settings["load_users"], self.settings["load_reqs"])
+            cycle = 0
+            while not self._campaign_stop.is_set():
+                with self.lock:
+                    if time.time() >= self.campaign["ends_at"]:
+                        break
+                    cycle += 1
+                    self.campaign["cycle"] = cycle
+                    active_clients = [
+                        f["slot"] for f in self.client_slots()
+                        if f["mode"] == "host" or (time.time() - f.get("last_hb", 0) < 12)
+                    ] or [4]
+                    server_slots = [f["slot"] for f in self.cloud_slots()]
+
+                def pick_client(offset: int) -> int:
+                    return active_clients[(cycle + offset) % len(active_clients)]
+
+                # Stage 1: Discovery & 3-Node Presence Convergence Sweep
+                if self._campaign_stop.is_set():
+                    break
+                with self.lock:
+                    self.campaign["stage"] = "p2-discovery"
+                pc = pick_client(0)
+                ok, res = self.dispatch_client_task(pc, "p2-sweep-discovery", {"quick": True}, wait=True)
+                self._record_stage(out_dir, cycle, "p2-discovery", f"PC {pc}", res.get("duration_ms", 0), ok, "20/25 users 3-node presence convergence")
+
+                # Stage 2: Direct P2P Exchange
+                if self._campaign_stop.is_set():
+                    break
+                with self.lock:
+                    self.campaign["stage"] = "p2-direct-p2p"
+                pc = pick_client(1)
+                ok, res = self.dispatch_client_task(pc, "p2p", {}, wait=True)
+                self._record_stage(out_dir, cycle, "p2-direct-p2p", f"PC {pc}", res.get("duration_ms", 0), ok, "Direct UDP P2P peer exchange")
+
+                # Stage 3: P2P Bounded Dissemination & Dedup (A-G)
+                if self._campaign_stop.is_set():
+                    break
+                with self.lock:
+                    self.campaign["stage"] = "p2-dissemination"
+                pc = pick_client(2)
+                ok, res = self.dispatch_client_task(pc, "p2p-demo", {"sub": "all"}, wait=True)
+                m = res.get("metrics", {})
+                detail = f"deliv={m.get('delivery_rate', 1.0)} dup_rate={m.get('dup_rate', 0)} fwd_ovh={m.get('fwd_overhead', 0)}"
+                self._record_stage(out_dir, cycle, "p2-dissemination", f"PC {pc}", res.get("duration_ms", 0), ok, detail)
+
+                # Stage 4: Paxos Lease Contention Bench (simultaneously across active Client PCs!)
+                if self._campaign_stop.is_set():
+                    break
+                with self.lock:
+                    self.campaign["stage"] = "p2-lease-bench"
+                pc = pick_client(0)
+                ok, res = self.dispatch_client_task(pc, "lease-bench", {"lease_clients": 25, "lease_ops": 40, "lease_resources": 8}, wait=True)
+                m = res.get("metrics", {})
+                with self.lock:
+                    self.campaign["total_lease_ops"] += int(m.get("ops", 0))
+                    self.campaign["total_dup_grants"] += int(m.get("duplicate_grants", 0))
+                detail = f"ops={m.get('ops', 0)} rps={m.get('throughput_ops', 0)}/s p95={m.get('p95_ms', 0)}ms dup_grants={m.get('duplicate_grants', 0)}"
+                self._record_stage(out_dir, cycle, "p2-lease-bench", f"PC {pc}", res.get("duration_ms", 0), ok and int(m.get("duplicate_grants", 0)) == 0, detail)
+
+                # Stage 5: Offline Queue & Conflict Reconciliation + Stale View v7 vs v8
+                if self._campaign_stop.is_set():
+                    break
+                with self.lock:
+                    self.campaign["stage"] = "p2-offline-conflict"
+                pc = pick_client(1)
+                ok1, r1 = self.dispatch_client_task(pc, "offline", {}, wait=True)
+                ok2, r2 = self.dispatch_client_task(pc, "lease-scenario", {}, wait=True)
+                m1 = r1.get("metrics", {})
+                self._record_stage(
+                    out_dir, cycle, "p2-offline-conflict", f"PC {pc}",
+                    r1.get("duration_ms", 0) + r2.get("duration_ms", 0),
+                    ok1 and ok2,
+                    f"reconcile={m1.get('reconcile_ms', 0)}ms conflicts={m1.get('conflicts', 0)} v7_vs_v8={'ok' if ok2 else 'fail'}",
+                )
+
+                # Stage 6: Server Mute Failover (12s real SIGSTOP freeze) + Quorum Survival + Recovery
+                if self._campaign_stop.is_set():
+                    break
+                victim = server_slots[(cycle - 1) % len(server_slots)]
+                with self.lock:
+                    self.campaign["stage"] = f"mute-failover (PC {victim})"
+                t0 = time.perf_counter()
+                self.queue_server_action(victim, "mute", 12)
+                time.sleep(2.5)  # let peers detect mute
+                pc = pick_client(2)
+                ok_surv, r_surv = self.dispatch_client_task(pc, "lease-bench", {"lease_clients": 10, "lease_ops": 20, "lease_resources": 5}, wait=True)
+                ms = r_surv.get("metrics", {})
+                with self.lock:
+                    self.campaign["total_lease_ops"] += int(ms.get("ops", 0))
+                    self.campaign["total_dup_grants"] += int(ms.get("duplicate_grants", 0))
+                # Wait for victim to unmute & rejoin
+                rem_mute = max(1.0, 14.5 - (time.perf_counter() - t0))
+                self._campaign_stop.wait(rem_mute)
+                dur_ms = (time.perf_counter() - t0) * 1000.0
+                self._record_stage(
+                    out_dir, cycle, "mute-12s-failover", f"PC {victim}", dur_ms,
+                    ok_surv and int(ms.get("duplicate_grants", 0)) == 0,
+                    f"victim=PC{victim} survived_ops={ms.get('ops', 0)} dup_grants={ms.get('duplicate_grants', 0)}",
+                )
+
+                # Stage 7: Full Phase 1 + Phase 2 End-to-End Convergence Check
+                if self._campaign_stop.is_set():
+                    break
+                with self.lock:
+                    self.campaign["stage"] = "p1+p2-full-e2e"
+                pc = pick_client(0)
+                ok, res = self.dispatch_client_task(pc, "e2e", {}, wait=True)
+                self._record_stage(out_dir, cycle, "p1+p2-full-e2e", f"PC {pc}", res.get("duration_ms", 0), ok, "Full 5-stage E2E + 3-node convergence")
+
+                self._write_campaign_summary(out_dir)
+                self._campaign_stop.wait(2.0)
+        finally:
+            self.stop_all_clients()
+            self._write_campaign_summary(out_dir)
+            with self.lock:
+                self.campaign["running"] = False
+                self.campaign["stage"] = "completed"
+            self.push_event("CAMPAIGN", "controller", f"Campaign finished · Summary saved to {out_dir / 'CAMPAIGN_SUMMARY.md'}", "ok")
+
+    # -------- Interactive Campus Client Portal APIs --------
 
     def client_register(self, body: dict) -> tuple[bool, dict]:
         ok, err = self._ensure_cloud_running()
@@ -462,34 +1224,19 @@ class ClusterManager:
         req_sock.bind(("0.0.0.0", 0))
         reply_to = f"{advertise_ip}:{req_sock.getsockname()[1]}"
         record = {
-            "user_id": user_id,
-            "role": role,
-            "zone": zone,
-            "capabilities": caps,
-            "resources": [],
-            "endpoint": sess.endpoint,
-            "lease_until_ms": t + 120_000,
-            "version": sess.version,
-            "op_id": op_id,
+            "user_id": user_id, "role": role, "zone": zone, "capabilities": caps,
+            "resources": [], "endpoint": sess.endpoint, "lease_until_ms": t + 120_000,
+            "version": sess.version, "op_id": op_id,
         }
         ack = udp_exchange(
-            req_sock,
-            targets,
-            {"PresenceRegister": {"record": record, "reply_to": reply_to}},
-            "PresenceAck",
-            timeout_s=4.0,
-            matcher=lambda a: a.get("user_id") == user_id and a.get("op_id") == op_id,
+            req_sock, targets, {"PresenceRegister": {"record": record, "reply_to": reply_to}},
+            "PresenceAck", timeout_s=4.0, matcher=lambda a: a.get("user_id") == user_id and a.get("op_id") == op_id,
         )
         req_sock.close()
         if not ack:
             return False, {"error": "Timed out waiting for PresenceAck from cloud"}
-
         with sess.lock:
             sess.registered = True
-        with self.lock:
-            if pc_slot in self.fleet and self.fleet[pc_slot]["role"] == "client":
-                self.fleet[pc_slot]["status"] = "online"
-                self.fleet[pc_slot]["last_event"] = f"{user_id} (Z{zone}, {role})"
         self.push_event("PRESENCE", user_id, f"Registered on PC {pc_slot} · Zone {zone} · {ack.get('status')}", "ok")
         return True, {"status": ack.get("status"), "client": sess.to_dict()}
 
@@ -498,23 +1245,16 @@ class ClusterManager:
             sess = self.clients.get(user_id)
         if not sess:
             return False, {"error": f"Client '{user_id}' not registered yet"}
-
         if not go_online:
             with sess.lock:
                 sess.online = False
-            with self.lock:
-                if sess.pc_slot in self.fleet and self.fleet[sess.pc_slot]["role"] == "client":
-                    self.fleet[sess.pc_slot]["status"] = "offline"
-                    self.fleet[sess.pc_slot]["last_event"] = f"{user_id} disconnected (queueing)"
-            self.push_event("OFFLINE", user_id, "Disconnected — subsequent updates/claims queued locally", "warn")
+            self.push_event("OFFLINE", user_id, "Disconnected — queuing locally", "warn")
             return True, {"replayed": [], "client": sess.to_dict()}
 
-        # Reconnect: renew presence + replay OfflineQueue
         with sess.lock:
             sess.online = True
             queued = list(sess.offline_queue)
             sess.offline_queue.clear()
-
         targets = self.cloud_targets()
         advertise_ip = "127.0.0.1" if all(h == "127.0.0.1" for h, _ in targets) else self.host_ip
         req_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -522,44 +1262,20 @@ class ClusterManager:
         reply_to = f"{advertise_ip}:{req_sock.getsockname()[1]}"
         op_id = f"renew-{user_id}-{now_ms()}"
         ack = udp_exchange(
-            req_sock,
-            targets,
-            {
-                "PresenceRenew": {
-                    "user_id": user_id,
-                    "version": sess.version,
-                    "lease_until_ms": now_ms() + 120_000,
-                    "op_id": op_id,
-                    "reply_to": reply_to,
-                }
-            },
-            "PresenceAck",
-            timeout_s=3.5,
-            matcher=lambda a: a.get("user_id") == user_id and a.get("op_id") == op_id,
+            req_sock, targets,
+            {"PresenceRenew": {"user_id": user_id, "version": sess.version, "lease_until_ms": now_ms() + 120_000, "op_id": op_id, "reply_to": reply_to}},
+            "PresenceAck", timeout_s=3.5, matcher=lambda a: a.get("user_id") == user_id and a.get("op_id") == op_id,
         )
         req_sock.close()
-
         replayed = []
         for item in queued:
             if item["kind"] == "p2p":
-                ok_p, res_p = self.client_send_p2p(
-                    user_id, item["target_endpoint"], item["incident_id"], item["text"], item["zone"], force_online=True
-                )
+                ok_p, res_p = self.client_send_p2p(user_id, item["target_endpoint"], item["incident_id"], item["text"], item["zone"], force_online=True)
                 replayed.append({"kind": "p2p", "ok": ok_p, "detail": res_p})
             elif item["kind"] == "lease_claim":
                 ok_l, res_l = self.client_lease(user_id, "claim", item["resource"], 60000, 0, force_online=True)
                 replayed.append({"kind": "lease_claim", "resource": item["resource"], "ok": ok_l, "detail": res_l})
-
-        with self.lock:
-            if sess.pc_slot in self.fleet and self.fleet[sess.pc_slot]["role"] == "client":
-                self.fleet[sess.pc_slot]["status"] = "online"
-                self.fleet[sess.pc_slot]["last_event"] = f"{user_id} reconnected ({len(replayed)} replayed)"
-        self.push_event(
-            "RECONNECT",
-            user_id,
-            f"Reconnected (renew={ack.get('status') if ack else 'timeout'}), replayed {len(replayed)} queued ops",
-            "ok",
-        )
+        self.push_event("RECONNECT", user_id, f"Reconnected, replayed {len(replayed)} queued ops", "ok")
         return True, {"renew": ack, "replayed": replayed, "client": sess.to_dict()}
 
     def client_report_incident(self, body: dict) -> tuple[bool, dict]:
@@ -573,35 +1289,16 @@ class ClusterManager:
         t = now_ms()
         req_id = f"ui-{user_id}-{t}"
         inc_id = str(body.get("incident_id") or f"inc-{t % 100000}")
-
         targets = self.cloud_targets()
         advertise_ip = "127.0.0.1" if all(h == "127.0.0.1" for h, _ in targets) else self.host_ip
         req_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         req_sock.bind(("0.0.0.0", 0))
         reply_to = f"{advertise_ip}:{req_sock.getsockname()[1]}"
-        req = {
-            "request_id": req_id,
-            "incident_id": inc_id,
-            "reporter_id": user_id,
-            "category": category,
-            "location_zone": zone,
-            "severity": severity,
-            "timestamp_ms": t,
-            "status": "Open",
-            "ttl_secs": 600,
-        }
-        t0 = time.time()
-        reply = udp_exchange(
-            req_sock,
-            targets,
-            {"Request": {"req": req, "reply_to": reply_to}},
-            "Reply",
-            timeout_s=6.0,
-            matcher=lambda r: r.get("plan", {}).get("request_id") == req_id,
-        )
-        lat_ms = round((time.time() - t0) * 1000.0, 1)
+        req = {"request_id": req_id, "incident_id": inc_id, "reporter_id": user_id, "category": category, "location_zone": zone, "severity": severity, "timestamp_ms": t, "status": "Open", "ttl_secs": 600}
+        t0 = time.perf_counter()
+        reply = udp_exchange(req_sock, targets, {"Request": {"req": req, "reply_to": reply_to}}, "Reply", timeout_s=6.0, matcher=lambda r: r.get("plan", {}).get("request_id") == req_id)
+        lat_ms = round((time.perf_counter() - t0) * 1000.0, 1)
         if reply:
-            # Send Ack back so RTT/reliability metrics stay accurate
             ack_raw = json.dumps({"Ack": {"request_id": req_id}}).encode("utf-8")
             for addr in targets:
                 try:
@@ -609,331 +1306,117 @@ class ClusterManager:
                 except Exception:
                     pass
         req_sock.close()
-
         if not reply:
             return False, {"error": "Cloud timed out waiting for ResponsePlan"}
         plan = reply["plan"]
         entry = {"ts": time.strftime("%H:%M:%S"), "latency_ms": lat_ms, "under_replicated": reply.get("under_replicated", False), "plan": plan}
-        with self.lock:
-            sess = self.clients.get(user_id)
-        if sess:
-            with sess.lock:
-                sess.plans.insert(0, entry)
-        self.push_event(
-            "INCIDENT",
-            user_id,
-            f"{inc_id} ({category}, sev {severity}, Z{zone}) -> Node {plan.get('processed_by_node')} in {lat_ms}ms",
-            "ok",
-        )
+        self.push_event("INCIDENT", user_id, f"{inc_id} -> Node {plan.get('processed_by_node')} ({lat_ms}ms)", "ok")
         return True, entry
 
     def client_discover(self, filter_kind: str, filter_val: str) -> tuple[bool, dict]:
         ok, err = self._ensure_cloud_running()
         if not ok:
             return False, {"error": err}
-        if filter_kind == "Zone":
-            flt = {"Zone": int(filter_val or 0)}
-        elif filter_kind == "Capability":
-            flt = {"Capability": filter_val or "Medical"}
-        else:
-            flt = "All"
+        flt = {"Zone": int(filter_val or 0)} if filter_kind == "Zone" else ({"Capability": filter_val or "Medical"} if filter_kind == "Capability" else "All")
         targets = self.cloud_targets()
         advertise_ip = "127.0.0.1" if all(h == "127.0.0.1" for h, _ in targets) else self.host_ip
         req_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         req_sock.bind(("0.0.0.0", 0))
         reply_to = f"{advertise_ip}:{req_sock.getsockname()[1]}"
-        t0 = time.time()
-        res = udp_exchange(
-            req_sock,
-            targets,
-            {"DiscoveryQuery": {"filter": flt, "reply_to": reply_to}},
-            "DiscoveryResult",
-            timeout_s=4.0,
-        )
-        lat_ms = round((time.time() - t0) * 1000.0, 1)
+        t0 = time.perf_counter()
+        res = udp_exchange(req_sock, targets, {"DiscoveryQuery": {"filter": flt, "reply_to": reply_to}}, "DiscoveryResult", timeout_s=4.0)
+        lat_ms = round((time.perf_counter() - t0) * 1000.0, 1)
         req_sock.close()
         if not res:
             return False, {"error": "Discovery query timed out"}
-        peers = res.get("peers", [])
-        self.push_event("DISCOVERY", "client", f"Query {flt} returned {len(peers)} peers in {lat_ms}ms", "info")
-        return True, {"peers": peers, "latency_ms": lat_ms}
+        return True, {"peers": res.get("peers", []), "latency_ms": lat_ms}
 
-    def client_send_p2p(
-        self,
-        user_id: str,
-        target_endpoint: str,
-        incident_id: str,
-        text: str,
-        zone: int,
-        force_online: bool = False,
-    ) -> tuple[bool, dict]:
+    def client_send_p2p(self, user_id: str, target_endpoint: str, incident_id: str, text: str, zone: int, force_online: bool = False) -> tuple[bool, dict]:
         with self.lock:
             sess = self.clients.get(user_id)
         if sess and not sess.online and not force_online:
             with sess.lock:
-                # Supersede older queued summary for same incident_id
                 before = len(sess.offline_queue)
-                sess.offline_queue = [
-                    x for x in sess.offline_queue if not (x["kind"] == "p2p" and x["incident_id"] == incident_id)
-                ]
+                sess.offline_queue = [x for x in sess.offline_queue if not (x["kind"] == "p2p" and x["incident_id"] == incident_id)]
                 if len(sess.offline_queue) < before:
                     sess.superseded_count += 1
-                sess.offline_queue.append(
-                    {
-                        "kind": "p2p",
-                        "target_endpoint": target_endpoint,
-                        "incident_id": incident_id,
-                        "text": text,
-                        "zone": zone,
-                        "ts": time.strftime("%H:%M:%S"),
-                    }
-                )
-            self.push_event("OFFLINE_Q", user_id, f"Queued P2P summary for {incident_id} (offline)", "warn")
+                sess.offline_queue.append({"kind": "p2p", "target_endpoint": target_endpoint, "incident_id": incident_id, "text": text, "zone": zone, "ts": time.strftime("%H:%M:%S")})
             return True, {"queued": True, "client": sess.to_dict()}
-
         host, port_s = target_endpoint.rsplit(":", 1)
         t = now_ms()
         msg_id = f"p2p-{user_id}-{incident_id}-{t}"
-        wire = {
-            "Peer": {
-                "msg": {
-                    "msg_id": msg_id,
-                    "origin": user_id,
-                    "from_user": user_id,
-                    "hop": 0,
-                    "ttl_hops": 2,
-                    "zone": zone,
-                    "sent_ms": t,
-                    "payload": {"Summary": {"incident_id": incident_id, "text": text}},
-                }
-            }
-        }
+        wire = {"Peer": {"msg": {"msg_id": msg_id, "origin": user_id, "from_user": user_id, "hop": 0, "ttl_hops": 2, "zone": zone, "sent_ms": t, "payload": {"Summary": {"incident_id": incident_id, "text": text}}}}}
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.sendto(json.dumps(wire).encode("utf-8"), (host, int(port_s)))
         s.close()
-        self.push_event("P2P", user_id, f"Direct P2P -> {target_endpoint} ({incident_id})", "ok")
-        return True, {"sent": True, "msg_id": msg_id, "target": target_endpoint}
+        self.push_event("P2P", user_id, f"Direct P2P -> {target_endpoint}", "ok")
+        return True, {"sent": True, "msg_id": msg_id}
 
-    def client_lease(
-        self,
-        user_id: str,
-        action: str,
-        resource: str,
-        lease_ms: int = 60000,
-        token: int = 0,
-        force_online: bool = False,
-    ) -> tuple[bool, dict]:
+    def client_lease(self, user_id: str, action: str, resource: str, lease_ms: int = 60000, token: int = 0, force_online: bool = False) -> tuple[bool, dict]:
         with self.lock:
             sess = self.clients.get(user_id)
         if sess and not sess.online and action == "claim" and not force_online:
             with sess.lock:
-                sess.offline_queue = [
-                    x for x in sess.offline_queue if not (x["kind"] == "lease_claim" and x["resource"] == resource)
-                ]
-                sess.offline_queue.append(
-                    {
-                        "kind": "lease_claim",
-                        "resource": resource,
-                        "state": "Speculative",
-                        "ts": time.strftime("%H:%M:%S"),
-                    }
-                )
-            self.push_event("OFFLINE_Q", user_id, f"Queued SPECULATIVE lease claim on {resource}", "warn")
+                sess.offline_queue = [x for x in sess.offline_queue if not (x["kind"] == "lease_claim" and x["resource"] == resource)]
+                sess.offline_queue.append({"kind": "lease_claim", "resource": resource, "state": "Speculative", "ts": time.strftime("%H:%M:%S")})
             return True, {"speculative": True, "output": f"SPECULATIVE claim queued for {resource} (offline)", "client": sess.to_dict()}
-
         ok, bin_or_err = ensure_built()
         if not ok:
             return False, {"error": bin_or_err}
         ok2, err2 = self._ensure_cloud_running()
         if not ok2:
             return False, {"error": err2}
-
         with self.lock:
             rm_nodes = self.rm_nodes_str()
         env = os.environ.copy()
         env["RM_NODES"] = rm_nodes
         env["RM_CLIENT_ID"] = user_id
-
-        if action == "claim":
-            args = [bin_or_err, "lease", "claim", resource, str(lease_ms)]
-        elif action == "release":
-            args = [bin_or_err, "lease", "release", resource, str(token)]
-        elif action == "use":
-            args = [bin_or_err, "lease", "use", resource, str(token)]
-        elif action == "query":
-            args = [bin_or_err, "lease", "query", resource]
-        else:
-            return False, {"error": f"Unknown lease action: {action}"}
-
+        args = (
+            [bin_or_err, "lease", "claim", resource, str(lease_ms)] if action == "claim"
+            else [bin_or_err, "lease", "release", resource, str(token)] if action == "release"
+            else [bin_or_err, "lease", "use", resource, str(token)] if action == "use"
+            else [bin_or_err, "lease", "query", resource]
+        )
         proc = subprocess.run(args, cwd=str(REPO), env=env, capture_output=True, text=True, timeout=15)
         out = ((proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")).strip()
         is_conflict = "Rejected" in out or "held" in out.lower()
-        entry = {
-            "ts": time.strftime("%H:%M:%S"),
-            "action": action,
-            "resource": resource,
-            "output": out,
-            "conflict": is_conflict,
-        }
-        if sess:
-            with sess.lock:
-                sess.lease_history.insert(0, entry)
-        self.push_event(
-            "LEASE",
-            user_id,
-            f"{action.upper()} {resource}: {out.splitlines()[0] if out else 'done'}",
-            "warn" if is_conflict else "ok",
-        )
-        return proc.returncode == 0, entry
+        self.push_event("LEASE", user_id, f"{action.upper()} {resource}: {out.splitlines()[0] if out else 'done'}", "warn" if is_conflict else "ok")
+        return proc.returncode == 0, {"output": out, "conflict": is_conflict}
 
-    # -------- Existing Log Parsing & Scenario Execution --------
+    # -------- Single Scenario Runner --------
 
-    def parse_fleet_states(self) -> list[dict]:
-        with self.lock:
-            fleet_copy = [dict(self.fleet[s]) for s in (1, 2, 3, 4, 5, 6)]
-            procs_copy = dict(self.procs)
-
-        for item in fleet_copy:
-            if item["role"] != "node":
-                continue
-            nid = item.get("node_id") or item["slot"]
-            p = procs_copy.get(nid)
-            alive = p is not None and p.poll() is None
-            state = ("online" if alive else "stopped") if item["mode"] == "local" else item.get("status", "paired")
-            log_path = LOG_DIR / f"node{nid}.log"
-            muted = False
-            syncing = False
-            last_event = item.get("last_event", "")
-            if log_path.exists():
-                try:
-                    lines = log_path.read_text(errors="ignore").splitlines()
-                    for line in lines[-60:]:
-                        if "MUTED for" in line:
-                            muted = True
-                            last_event = line.strip()
-                        elif "REJOINED" in line:
-                            muted = False
-                            syncing = False
-                            last_event = line.strip()
-                        elif line.startswith("SYNC,"):
-                            syncing = True
-                            last_event = line.strip()
-                        elif line.startswith(("FAILINJECT,", "LEASE_CONFLICT,", "DIR_PRIMARY,")):
-                            last_event = line.strip()
-                except Exception:
-                    pass
-            if state == "online" and muted:
-                state = "muted"
-            elif state == "online" and syncing:
-                state = "syncing"
-            item["status"] = state
-            item["last_event"] = last_event
-        return fleet_copy
-
-    def run_scenario(self, scenario: str, params: dict | None = None) -> tuple[bool, str]:
+    def run_scenario(self, scenario: str, params: dict | None = None, slot: int = 4) -> tuple[bool, str]:
         params = params or {}
         with self.lock:
             if self.active_run and self.active_run.get("status") == "running":
-                return False, f"Another scenario ({self.active_run['scenario']}) is currently running"
-            run_id = f"run-{now_ms()}"
-            run_obj = {
-                "id": run_id,
-                "scenario": scenario,
-                "status": "running",
-                "started_at": time.strftime("%H:%M:%S"),
-                "duration_ms": 0,
-                "output": "",
-                "metrics": {},
-            }
+                return False, f"Another run ({self.active_run['scenario']}) is currently active"
+            run_obj = {"id": f"run-{now_ms()}", "scenario": scenario, "slot": slot, "status": "running", "started_at": time.strftime("%H:%M:%S"), "duration_ms": 0, "output": "", "metrics": {}}
             self.active_run = run_obj
 
-        threading.Thread(
-            target=self._execute_scenario, args=(run_obj, scenario, params), daemon=True
-        ).start()
-        return True, run_id
+        def _worker():
+            passed, res = self.dispatch_client_task(slot, scenario, params, wait=True)
+            run_obj["status"] = "passed" if passed else "failed"
+            run_obj["duration_ms"] = res.get("duration_ms", 0)
+            run_obj["output"] = res.get("output", "")
+            run_obj["metrics"] = res.get("metrics", {})
+            with self.lock:
+                self.scenario_results[scenario] = dict(run_obj)
+            self.push_event("SCENARIO", f"PC {slot} · {scenario}", f"{'PASSED' if passed else 'FAILED'} in {run_obj['duration_ms']}ms", "ok" if passed else "err")
 
-    def _execute_scenario(self, run_obj: dict, scenario: str, params: dict) -> None:
-        t0 = time.time()
-        ok, bin_or_err = ensure_built()
-        if not ok:
-            self._finish_run(run_obj, False, f"Build failed:\n{bin_or_err}", {}, t0)
-            return
-
-        needs_cloud = scenario in (
-            "client", "discover", "p2p", "offline", "conflict", "e2e",
-            "lease-scenario", "lease-demo", "lease-bench",
-            "phase2-suite-quick", "phase2-suite-lab",
-            "p2-sweep-discovery", "p2-sweep-offline", "p2-sweep-lease", "p2-sweep-e2e",
-        )
-        if needs_cloud:
-            ok2, err2 = self._ensure_cloud_running()
-            if not ok2:
-                self._finish_run(run_obj, False, err2, {}, t0)
-                return
-
-        with self.lock:
-            rm_nodes = self.rm_nodes_str()
-        env = os.environ.copy()
-        env["RM_NODES"] = rm_nodes
-        env["RM_CLIENT_BIND"] = "127.0.0.1" if "127.0.0.1" in rm_nodes else self.host_ip
-        env["RM_ADVERTISE_HOST"] = env["RM_CLIENT_BIND"]
-
-        timeout_s = 90
-        if scenario == "client":
-            env["RM_SIMULATED_USERS"] = str(params.get("users", 12))
-            env["RM_REQUESTS_PER_USER"] = str(params.get("reqs_per_user", 5))
-            env["RM_MAX_IN_FLIGHT"] = str(params.get("max_in_flight", 16))
-            cmd = [bin_or_err, "client"]
-        elif scenario == "p2p-demo":
-            cmd = [bin_or_err, "p2p-demo", str(params.get("sub", "all"))]
-        elif scenario == "cargo-test":
-            cmd = ["cargo", "test"]
-        elif scenario == "phase2-suite-quick":
-            timeout_s = 240
-            cmd = [sys.executable, str(REPO / "stress" / "run_phase2_suite.py"), "--quick", "--nodes", rm_nodes]
-        elif scenario == "phase2-suite-lab":
-            timeout_s = 600
-            cmd = [sys.executable, str(REPO / "stress" / "run_phase2_suite.py"), "--nodes", rm_nodes]
-        elif scenario.startswith("p2-sweep-"):
-            only = scenario.replace("p2-sweep-", "", 1)
-            quick_flag = ["--quick"] if params.get("quick") else []
-            timeout_s = 360
-            cmd = [sys.executable, str(REPO / "stress" / "run_phase2_suite.py"), "--only", only, *quick_flag, "--nodes", rm_nodes]
-        elif scenario in ("discover", "p2p", "offline", "conflict", "e2e", "lease-scenario", "lease-demo", "lease-bench"):
-            cmd = [bin_or_err, scenario]
-        else:
-            self._finish_run(run_obj, False, f"Unknown scenario: {scenario}", {}, t0)
-            return
-
-        self.push_event("SCENARIO", scenario, f"Running: {' '.join(cmd)}", "info")
-        try:
-            proc = subprocess.run(cmd, cwd=str(REPO), env=env, capture_output=True, text=True, timeout=timeout_s)
-            combined = (proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")
-            metrics = parse_scenario_metrics(scenario, combined)
-            self._finish_run(run_obj, proc.returncode == 0, combined.strip(), metrics, t0)
-        except subprocess.TimeoutExpired:
-            self._finish_run(run_obj, False, f"Scenario timed out after {timeout_s}s", {}, t0)
-        except Exception as e:
-            self._finish_run(run_obj, False, f"Execution error: {e}", {}, t0)
-
-    def _finish_run(self, run_obj: dict, passed: bool, output: str, metrics: dict, t0: float) -> None:
-        dur = round((time.time() - t0) * 1000.0, 1)
-        run_obj["status"] = "passed" if passed else "failed"
-        run_obj["duration_ms"] = dur
-        run_obj["output"] = output
-        run_obj["metrics"] = metrics
-        with self.lock:
-            self.scenario_results[run_obj["scenario"]] = dict(run_obj)
-            self.runs.insert(0, dict(run_obj))
-            self.runs = self.runs[:25]
-        self.push_event("SCENARIO", run_obj["scenario"], f"{'PASSED' if passed else 'FAILED'} in {dur} ms", "ok" if passed else "err")
+        threading.Thread(target=_worker, daemon=True).start()
+        return True, run_obj["id"]
 
     def snapshot_state(self) -> dict:
-        fleet = self.parse_fleet_states()
-        cloud_nodes = [f for f in fleet if f["role"] == "node"]
-        cloud_nodes.sort(key=lambda x: x.get("node_id") or x["slot"])
         with self.lock:
-            clients_list = [c.to_dict() for c in self.clients.values()]
+            fleet = [dict(self.fleet[s]) for s in (1, 2, 3, 4, 5, 6)]
+            cloud = [f for f in fleet if f["role"] == "node"]
+            cloud.sort(key=lambda x: x.get("node_id") or x["slot"])
+            cl = [f for f in fleet if f["role"] == "client"]
+            cl.sort(key=lambda x: x["slot"])
+            camp = dict(self.campaign)
+            now = time.time()
+            camp["elapsed_s"] = int(max(0, now - camp["started_at"])) if camp["running"] and camp["started_at"] else 0
+            camp["left_s"] = int(max(0, camp["ends_at"] - now)) if camp["running"] and camp["ends_at"] else 0
             return {
                 "host_ip": self.host_ip,
                 "http_port": self.http_port,
@@ -941,43 +1424,16 @@ class ClusterManager:
                 "pair_code": self.pair_code,
                 "rm_nodes": self.rm_nodes_str(),
                 "settings": dict(self.settings),
+                "convergence": dict(self.convergence),
                 "fleet": fleet,
-                "nodes": cloud_nodes[:3],
-                "clients": clients_list,
+                "nodes": cloud[:3],
+                "client_pcs": cl[:3],
+                "clients": [c.to_dict() for c in self.clients.values()],
+                "campaign": camp,
                 "active_run": dict(self.active_run) if self.active_run else None,
                 "scenario_results": dict(self.scenario_results),
                 "events": list(self.events[-80:]),
             }
-
-
-def parse_scenario_metrics(scenario: str, text: str) -> dict:
-    m: dict = {}
-    for line in text.splitlines():
-        if line.startswith("CLIENT_METRICS,"):
-            for kv in re.findall(r"(\w+)=([0-9.]+)", line):
-                m[kv[0]] = float(kv[1]) if "." in kv[1] else int(kv[1])
-            pn = re.search(r"per_node=\{([^}]*)\}", line)
-            if pn:
-                per_node = {}
-                for pair in pn.group(1).split(","):
-                    if ":" in pair:
-                        k, v = pair.split(":", 1)
-                        per_node[k.strip()] = int(v.strip())
-                m["per_node"] = per_node
-        elif line.startswith("SCALE_METRICS,"):
-            for kv in re.findall(r"(\w+)=([0-9.]+)", line):
-                m[kv[0]] = float(kv[1]) if "." in kv[1] else int(kv[1])
-        elif line.startswith("OFFLINE_DEMO,RECONCILE_MS="):
-            m["reconcile_ms"] = float(line.split("=")[1])
-        elif line.startswith("OFFLINE_DEMO,REPLAYED="):
-            for kv in re.findall(r"(\w+)=([0-9.]+)", line):
-                m[kv[0].lower()] = int(kv[1])
-        elif "test result: ok." in line:
-            tm = re.search(r"(\d+) passed; (\d+) failed", line)
-            if tm:
-                m["tests_passed"] = int(tm.group(1))
-                m["tests_failed"] = int(tm.group(2))
-    return m
 
 
 def make_handler(manager: ClusterManager):
@@ -1026,20 +1482,40 @@ def make_handler(manager: ClusterManager):
             elif path == "/api/cluster/stop":
                 manager.stop_local_cluster()
                 self._send_json(200, {"ok": True})
+            elif path == "/api/cluster/restart_all":
+                ok, msg = manager.restart_all_servers(body.get("settings"))
+                self._send_json(200 if ok else 500, {"ok": ok, "message": msg})
+            elif path == "/api/server/action":
+                ok, msg = manager.queue_server_action(int(body.get("slot", 1)), str(body.get("action", "")), int(body.get("seconds", 0)))
+                self._send_json(200 if ok else 400, {"ok": ok, "message": msg})
+            elif path == "/api/clients/start_all":
+                ok, msg = manager.start_all_clients(int(body.get("users", 8)), int(body.get("reqs", 10)))
+                self._send_json(200 if ok else 500, {"ok": ok, "message": msg})
+            elif path == "/api/clients/stop_all":
+                manager.stop_all_clients()
+                self._send_json(200, {"ok": True})
+            elif path == "/api/clients/reset":
+                manager.reset_client_stats()
+                self._send_json(200, {"ok": True})
+            elif path == "/api/campaign/start":
+                ok, info = manager.start_campaign(float(body.get("duration_min", 150)))
+                self._send_json(200 if ok else 409, {"ok": ok, "info": info})
+            elif path == "/api/campaign/stop":
+                manager.stop_campaign()
+                self._send_json(200, {"ok": True})
             elif path == "/api/fleet":
                 manager.update_fleet(body.get("fleet", []))
                 self._send_json(200, {"ok": True, "rm_nodes": manager.rm_nodes_str()})
             elif path == "/api/pair":
                 ok, res = manager.register_remote_pc(
-                    pin=str(body.get("pin", "")),
-                    slot=int(body.get("slot") or body.get("node_id") or 2),
-                    role=str(body.get("role", "node")),
-                    host=str(body.get("host") or self.client_address[0]),
-                    port=int(body.get("port", 0)),
+                    pin=str(body.get("pin", "")), slot=int(body.get("slot") or body.get("node_id") or 2),
+                    role=str(body.get("role", "node")), host=str(body.get("host") or self.client_address[0]), port=int(body.get("port", 0)),
                 )
                 self._send_json(200 if ok else 400, {"ok": ok, "rm_nodes": res if ok else "", "error": "" if ok else res})
+            elif path == "/api/agent/heartbeat":
+                self._send_json(200, manager.handle_agent_heartbeat(body))
             elif path == "/api/run":
-                ok, info = manager.run_scenario(str(body.get("scenario", "")), body.get("params"))
+                ok, info = manager.run_scenario(str(body.get("scenario", "")), body.get("params"), int(body.get("slot", 4)))
                 self._send_json(200 if ok else 409, {"ok": ok, "info": info})
             elif path == "/api/client/register":
                 ok, res = manager.client_register(body)
@@ -1055,20 +1531,14 @@ def make_handler(manager: ClusterManager):
                 self._send_json(200 if ok else 500, {"ok": ok, **res})
             elif path == "/api/client/p2p":
                 ok, res = manager.client_send_p2p(
-                    str(body.get("user_id", "")),
-                    str(body.get("target_endpoint", "")),
-                    str(body.get("incident_id", "inc-p2p")),
-                    str(body.get("text", "")),
-                    int(body.get("zone", 0)),
+                    str(body.get("user_id", "")), str(body.get("target_endpoint", "")),
+                    str(body.get("incident_id", "inc-p2p")), str(body.get("text", "")), int(body.get("zone", 0)),
                 )
                 self._send_json(200 if ok else 400, {"ok": ok, **res})
             elif path == "/api/client/lease":
                 ok, res = manager.client_lease(
-                    str(body.get("user_id", "alice")),
-                    str(body.get("action", "claim")),
-                    str(body.get("resource", "generator-1")),
-                    int(body.get("lease_ms", 60000)),
-                    int(body.get("token", 0)),
+                    str(body.get("user_id", "alice")), str(body.get("action", "claim")),
+                    str(body.get("resource", "generator-1")), int(body.get("lease_ms", 60000)), int(body.get("token", 0)),
                 )
                 self._send_json(200 if ok else 500, {"ok": ok, **res})
             else:
@@ -1077,59 +1547,163 @@ def make_handler(manager: ClusterManager):
     return Handler
 
 
+def post_json(url: str, payload: dict, timeout: float = 5.0) -> dict:
+    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
 def run_join_agent(code: str, role: str, slot: int, udp_port: int | None) -> None:
-    """Run on PC 2..6: decode pairing code, register with Host, wait for all 3 cloud PCs, and start node."""
+    """Supervised Remote Agent on PC 1..3 (Cloud Server) or PC 5..6 (Client Generator)."""
     host_ip, http_port, pin = decode_pair_code(code)
     my_ip = detect_lan_ip()
     my_port = udp_port or ((7000 + slot) if role == "node" else 0)
-    pair_url = f"http://{host_ip}:{http_port}/api/pair"
-    state_url = f"http://{host_ip}:{http_port}/api/state"
-    payload = json.dumps(
-        {"pin": pin, "slot": slot, "role": role, "host": my_ip, "port": my_port}
-    ).encode("utf-8")
-    req = urllib.request.Request(pair_url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
-    print(f"[RescueMesh Pair] Connecting PC {slot} ({role}, {my_ip}:{my_port}) to {host_ip}:{http_port}...")
-    with urllib.request.urlopen(req, timeout=8) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
+    base_url = f"http://{host_ip}:{http_port}"
+
+    print(f"[RescueMesh Agent] Connecting PC {slot} ({role}, {my_ip}:{my_port}) to {base_url}...")
+    data = post_json(f"{base_url}/api/pair", {"pin": pin, "slot": slot, "role": role, "host": my_ip, "port": my_port}, timeout=8)
     if not data.get("ok"):
         raise SystemExit(f"Pairing rejected: {data.get('error')}")
     rm_nodes = data["rm_nodes"]
-    print(f"[RescueMesh Pair] Paired! Current RM_NODES={rm_nodes}")
-    if role == "client":
-        print(f"[RescueMesh Pair] Open the Client Portal in your browser: http://{host_ip}:{http_port}")
-        return
+    ok, bin_path = ensure_built()
+    if not ok:
+        raise SystemExit(f"Build failed:\n{bin_path}")
 
-    # Barrier: wait until all 3 cloud nodes have real (non-loopback) IPs so every node launches with the exact same RM_NODES!
+    if role == "client":
+        print(f"[RescueMesh Agent] Paired Client PC {slot}! Waiting for load/test commands from {base_url} ...")
+        worker = LocalClientWorker(slot, my_ip)
+        pending_res: list[dict] = []
+
+        def _run_remote_task(cmd: dict):
+            passed, dur_ms, out, metrics = execute_rust_task(bin_path, cmd["task"], cmd.get("rm_nodes", rm_nodes), my_ip, cmd.get("params"))
+            with worker.lock:
+                worker.last_task = cmd["task"]
+                worker.last_task_ok = passed
+                worker.last_task_ms = dur_ms
+            pending_res.append({"task_id": cmd["task_id"], "ok": passed, "duration_ms": dur_ms, "output": out, "metrics": metrics})
+
+        while True:
+            try:
+                hb = {"slot": slot, **worker.telemetry()}
+                if pending_res:
+                    hb["task_result"] = pending_res.pop(0)
+                reply = post_json(f"{base_url}/api/agent/heartbeat", hb)
+                rm_nodes = reply.get("rm_nodes", rm_nodes)
+                for cmd in reply.get("commands", []):
+                    c = cmd.get("cmd")
+                    if c == "start_load":
+                        worker.start(cmd.get("rm_nodes", rm_nodes), int(cmd.get("users", 8)), int(cmd.get("reqs_per_user", 10)), int(cmd.get("max_in_flight", 12)))
+                    elif c == "stop_load":
+                        worker.stop()
+                    elif c == "reset_stats":
+                        worker.reset_stats()
+                    elif c == "run_task":
+                        threading.Thread(target=_run_remote_task, args=(cmd,), daemon=True).start()
+            except KeyboardInterrupt:
+                worker.stop()
+                return
+            except Exception as e:
+                print(f"[RescueMesh Agent] Heartbeat retry ({e})...")
+            time.sleep(1.0)
+
+    # Cloud Server Agent: wait in 3/3 pairing barrier before launching rescue_mesh node
     while "127.0.0.1" in rm_nodes:
         try:
-            with urllib.request.urlopen(state_url, timeout=5) as resp:
+            with urllib.request.urlopen(f"{base_url}/api/state", timeout=5) as resp:
                 st = json.loads(resp.read().decode("utf-8"))
             rm_nodes = st.get("rm_nodes", rm_nodes)
             ready = sum(1 for n in st.get("nodes", []) if n.get("host") != "127.0.0.1")
             if "127.0.0.1" not in rm_nodes:
                 break
-            print(f"[RescueMesh Pair] Waiting for all 3 cloud PCs to pair ({ready}/3 ready)... RM_NODES={rm_nodes}")
-        except Exception as e:
-            print(f"[RescueMesh Pair] Polling host ({e})...")
+            print(f"[RescueMesh Agent] Waiting for all 3 cloud PCs to pair ({ready}/3 ready)...")
+        except Exception:
+            pass
         time.sleep(1.0)
 
-    print(f"[RescueMesh Pair] All 3 cloud PCs paired! Final RM_NODES={rm_nodes}")
-    ok, bin_or_err = ensure_built()
-    if not ok:
-        raise SystemExit(f"Build failed:\n{bin_or_err}")
-    env = os.environ.copy()
-    env["RM_NODE_ID"] = str(slot if slot in (1, 2, 3) else 1)
-    env["RM_NODES"] = rm_nodes
-    print(f"[RescueMesh Pair] Launching local Rust cloud node {env['RM_NODE_ID']}...")
-    os.execvpe(bin_or_err, [bin_or_err, "node"], env)
+    nid = slot if slot in (1, 2, 3) else 1
+    proc: subprocess.Popen | None = None
+    mute_until = 0.0
+    last_event = f"Listening on :{my_port}"
+
+    def spawn_node(cur_rm: str, policy: str = "weighted", fail_inject: bool = False):
+        nonlocal proc, last_event
+        if proc and proc.poll() is None:
+            try:
+                proc.terminate()
+                proc.wait(timeout=1.5)
+            except Exception:
+                proc.kill()
+        env = os.environ.copy()
+        env["RM_NODE_ID"] = str(nid)
+        env["RM_NODES"] = cur_rm
+        env["RM_POLICY"] = policy
+        if fail_inject:
+            env["RM_FAIL_INJECT"] = "1"
+        lf = open(LOG_DIR / f"node{nid}.log", "w", encoding="utf-8")
+        proc = subprocess.Popen([bin_path, "node"], cwd=str(REPO), env=env, stdout=lf, stderr=subprocess.STDOUT)
+        last_event = f"Node {nid} running (pid {proc.pid})"
+        print(f"[RescueMesh Agent] Started Rust Node {nid} (pid={proc.pid}) RM_NODES={cur_rm}")
+
+    spawn_node(rm_nodes)
+
+    def do_mute(secs: int):
+        nonlocal mute_until, last_event
+        if not proc or proc.poll() is not None:
+            return
+        mute_until = time.time() + secs
+        last_event = f"MUTED {secs}s (SIGSTOP)"
+        print(f"[RescueMesh Agent] Muting Node {nid} for {secs}s...")
+        try:
+            os.kill(proc.pid, signal.SIGSTOP)
+        except Exception:
+            return
+        time.sleep(max(1, secs))
+        try:
+            os.kill(proc.pid, signal.SIGCONT)
+        except Exception:
+            pass
+        mute_until = 0.0
+        last_event = "Revived (SIGCONT) & syncing"
+        print(f"[RescueMesh Agent] Revived Node {nid}!")
+
+    try:
+        while True:
+            alive = proc is not None and proc.poll() is None
+            m_left = max(0, int(round(mute_until - time.time())))
+            status = "muted" if m_left > 0 else ("ready" if alive else "stopped")
+            try:
+                reply = post_json(
+                    f"{base_url}/api/agent/heartbeat",
+                    {"slot": slot, "pid": proc.pid if alive else None, "status": status, "cpu_pct": read_host_cpu_pct(), "mute_left_s": m_left, "last_event": last_event},
+                )
+                rm_nodes = reply.get("rm_nodes", rm_nodes)
+                for cmd in reply.get("commands", []):
+                    c = cmd.get("cmd")
+                    if c == "mute":
+                        threading.Thread(target=do_mute, args=(int(cmd.get("seconds", 10)),), daemon=True).start()
+                    elif c == "cpu":
+                        burn_cpu_background(int(cmd.get("seconds", 25)))
+                        last_event = f"CPU burn ({cmd.get('seconds', 25)}s)"
+                    elif c == "kill":
+                        if proc and proc.poll() is None:
+                            proc.kill()
+                        last_event = "Killed by dashboard"
+                    elif c == "restart":
+                        spawn_node(cmd.get("rm_nodes", rm_nodes), str(cmd.get("policy", "weighted")), bool(cmd.get("fail_inject", False)))
+            except Exception:
+                pass
+            time.sleep(1.0)
+    except KeyboardInterrupt:
+        if proc and proc.poll() is None:
+            proc.terminate()
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="RescueMesh Unified 6-PC Control Center")
+    parser = argparse.ArgumentParser(description="RescueMesh 6-PC Mission Control Center")
     parser.add_argument("--port", type=int, default=8080, help="HTTP port (default: 8080)")
     parser.add_argument("--join", type=str, default="", help="Join Host using its RM-... pairing code")
     parser.add_argument("--role", choices=("node", "client"), default="node", help="Role when using --join")
-    parser.add_argument("--slot", "--node-id", dest="slot", type=int, default=2, help="PC slot (1..6) when using --join")
+    parser.add_argument("--slot", "--node-id", dest="slot", type=int, default=2, help="PC slot (1..6)")
     parser.add_argument("--udp-port", type=int, default=0, help="Override UDP port when using --join")
     args = parser.parse_args()
 
@@ -1142,21 +1716,22 @@ def main() -> None:
     server = ThreadingHTTPServer(("0.0.0.0", args.port), make_handler(manager))
 
     def shutdown(_sig, _frame):
-        print("\nShutting down RescueMesh Control Center...")
+        print("\nShutting down RescueMesh Mission Control...")
+        manager.stop_campaign()
         manager.stop_local_cluster()
         sys.exit(0)
 
     signal.signal(signal.SIGINT, shutdown)
     signal.signal(signal.SIGTERM, shutdown)
 
-    print("=" * 68)
-    print("  RescueMesh Unified 6-PC Control Center & Client Portal")
-    print(f"  Local URL:       http://127.0.0.1:{args.port}")
-    print(f"  LAN URL (6 PCs): http://{lan_ip}:{args.port}")
-    print(f"  Pairing Code:    {manager.pair_code}")
-    print(f"  Join Cloud PC:   python3 gui/dashboard.py --join {manager.pair_code} --role node --slot 2")
-    print(f"  Join Client PC:  python3 gui/dashboard.py --join {manager.pair_code} --role client --slot 4")
-    print("=" * 68)
+    print("=" * 72)
+    print("  RescueMesh 6-PC Mission Control Center & Campaign Runner")
+    print(f"  Local URL:        http://127.0.0.1:{args.port}")
+    print(f"  LAN URL (6 PCs):  http://{lan_ip}:{args.port}")
+    print(f"  Pairing Code:     {manager.pair_code}")
+    print(f"  Cloud Server PC:  python3 gui/dashboard.py --join {manager.pair_code} --role node --slot 1")
+    print(f"  Client Gen PC:    python3 gui/dashboard.py --join {manager.pair_code} --role client --slot 5")
+    print("=" * 72)
     server.serve_forever()
 
 

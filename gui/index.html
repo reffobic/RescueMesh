@@ -3,30 +3,36 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="color-scheme" content="light dark" />
-  <title>RescueMesh · 6-PC Control Center &amp; Client Portal</title>
+  <meta name="color-scheme" content="dark light" />
+  <title>RescueMesh · 6-PC Mission Control</title>
   <style>
     :root {
-      color-scheme: light dark;
-      --bg: light-dark(#f4f6fb, #0a0e17);
-      --surface: light-dark(#ffffff, #121927);
-      --surface-2: light-dark(#eef2f8, #192336);
-      --border: light-dark(#dce3ef, #26344e);
-      --text: light-dark(#0f172a, #e8effa);
-      --muted: light-dark(#5b677c, #8c9cb8);
-      --accent: light-dark(#2563eb, #3b82f6);
-      --accent-soft: light-dark(rgba(37, 99, 235, 0.1), rgba(59, 130, 246, 0.16));
-      --cyan: light-dark(#0891b2, #22d3ee);
-      --ok: light-dark(#059669, #10b981);
-      --ok-soft: light-dark(rgba(5, 150, 105, 0.12), rgba(16, 185, 129, 0.16));
-      --warn: light-dark(#d97706, #f59e0b);
-      --warn-soft: light-dark(rgba(217, 119, 6, 0.12), rgba(245, 158, 11, 0.16));
-      --err: light-dark(#dc2626, #ef4444);
-      --err-soft: light-dark(rgba(220, 38, 38, 0.12), rgba(239, 68, 68, 0.16));
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color-scheme: dark light;
+      --bg: light-dark(#f2f5fb, #070b14);
+      --bg-grad: light-dark(
+        radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.08), transparent 45%),
+        radial-gradient(circle at 14% 0%, rgba(56, 189, 248, 0.12), transparent 42%), radial-gradient(circle at 88% 10%, rgba(59, 130, 246, 0.10), transparent 40%)
+      );
+      --surface: light-dark(#ffffff, #0e1525);
+      --surface-2: light-dark(#f4f7fc, #141f35);
+      --surface-3: light-dark(#e9eff8, #1a2844);
+      --border: light-dark(#d8e1f0, rgba(148, 163, 184, 0.16));
+      --border-strong: light-dark(#b7c6df, rgba(56, 189, 248, 0.35));
+      --text: light-dark(#0f172a, #edf2fb);
+      --muted: light-dark(#5b677c, #8b9bb8);
+      --accent: light-dark(#2563eb, #38bdf8);
+      --accent-solid: #2563eb;
+      --accent-soft: light-dark(rgba(37, 99, 235, 0.10), rgba(56, 189, 248, 0.14));
+      --ok: light-dark(#059669, #34d399);
+      --ok-soft: light-dark(rgba(5, 150, 105, 0.12), rgba(52, 211, 153, 0.15));
+      --warn: light-dark(#d97706, #fbbf24);
+      --warn-soft: light-dark(rgba(217, 119, 6, 0.12), rgba(251, 191, 36, 0.16));
+      --err: light-dark(#dc2626, #f87171);
+      --err-soft: light-dark(rgba(220, 38, 38, 0.12), rgba(248, 113, 113, 0.16));
+      --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
       --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
       --radius: 14px;
-      accent-color: var(--accent);
+      accent-color: var(--accent-solid);
       scrollbar-color: var(--border) transparent;
     }
 
@@ -35,230 +41,225 @@
       margin: 0;
       font-family: var(--sans);
       background: var(--bg);
+      background-image: var(--bg-grad);
+      background-attachment: fixed;
       color: var(--text);
       line-height: 1.45;
       min-height: 100vh;
     }
 
+    /* Top Navbar */
     header {
       position: sticky;
       top: 0;
-      z-index: 20;
-      backdrop-filter: blur(12px);
-      background: color-mix(in srgb, var(--surface) 86%, transparent);
+      z-index: 30;
+      backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--surface) 84%, transparent);
       border-bottom: 1px solid var(--border);
-      padding: 12px 24px;
+      padding: 10px 22px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 14px;
       flex-wrap: wrap;
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 11px; }
     .logo {
-      width: 36px; height: 36px; border-radius: 10px;
+      width: 34px; height: 34px; border-radius: 10px;
       background: linear-gradient(135deg, #2563eb, #06b6d4);
       display: grid; place-items: center;
-      color: #fff; font-weight: 800; font-size: 15px;
-      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+      color: #fff; font-weight: 800; font-size: 14px;
+      box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35);
     }
-    .brand h1 { margin: 0; font-size: 16.5px; font-weight: 700; letter-spacing: -0.3px; }
-    .brand small { color: var(--muted); font-size: 12px; display: block; }
+    .brand h1 { margin: 0; font-size: 15.5px; font-weight: 750; letter-spacing: -0.3px; }
+    .health-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
 
     .tabs {
       display: inline-flex;
       background: var(--surface-2);
       border: 1px solid var(--border);
       padding: 3px;
-      border-radius: 11px;
-      gap: 4px;
+      border-radius: 10px;
+      gap: 3px;
     }
     .tab-btn {
-      border: none;
-      background: transparent;
-      padding: 6px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
+      border: none; background: transparent; padding: 6px 13px; border-radius: 7px;
+      font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer;
     }
-    .tab-btn.active {
-      background: var(--surface);
-      color: var(--text);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
-    }
+    .tab-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); }
 
     .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .code-pill {
-      display: inline-flex; align-items: center; gap: 8px;
+      display: inline-flex; align-items: center; gap: 7px;
       background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: 999px; padding: 6px 12px;
-      font-family: var(--mono); font-size: 12px; cursor: pointer; color: var(--text);
+      border-radius: 999px; padding: 5px 12px;
+      font-family: var(--mono); font-size: 11.5px; cursor: pointer; color: var(--text);
     }
     .code-pill:hover { border-color: var(--accent); }
-    .code-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
 
     button {
-      font-family: inherit; font-size: 12.5px; font-weight: 600;
-      border-radius: 9px; padding: 7px 13px;
-      border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-      transition: transform 0.08s, border-color 0.15s, background 0.15s;
+      font-family: inherit; font-size: 12px; font-weight: 600;
+      border-radius: 8px; padding: 6px 12px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      transition: transform 0.07s, border-color 0.14s, background 0.14s;
     }
-    button:hover:not(:disabled) { border-color: var(--accent); background: var(--surface-2); }
+    button:hover:not(:disabled) { border-color: var(--accent); background: var(--surface-3); }
     button:active:not(:disabled) { transform: scale(0.98); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    button.primary { background: var(--accent); color: #fff; border-color: transparent; }
-    button.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--accent); }
-    button.ok-btn { background: var(--ok); color: #fff; border-color: transparent; }
-    button.warn-btn { background: var(--warn); color: #fff; border-color: transparent; }
-    button.danger { color: var(--err); border-color: color-mix(in srgb, var(--err) 35%, var(--border)); }
-    button.danger:hover:not(:disabled) { background: var(--err-soft); }
-
-    .container { max-width: 1480px; margin: 0 auto; padding: 18px 24px 48px; display: flex; flex-direction: column; gap: 18px; }
-
-    /* 6-PC Fleet Status Strip */
-    .fleet-strip {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 10px;
-    }
-    @media (max-width: 1120px) { .fleet-strip { grid-template-columns: repeat(3, 1fr); } }
-    @media (max-width: 640px) { .fleet-strip { grid-template-columns: repeat(2, 1fr); } }
-
-    .pc-tile {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      cursor: pointer;
-      transition: border-color 0.15s;
-    }
-    .pc-tile:hover { border-color: var(--accent); }
-    .pc-tile.node-role { border-top: 3px solid var(--accent); }
-    .pc-tile.client-role { border-top: 3px solid var(--cyan); }
-    .pc-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .pc-name { font-weight: 700; font-size: 13px; }
-    .pc-role { font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; }
-    .pc-ip { font-family: var(--mono); font-size: 11px; color: var(--muted); }
-    .pc-ev { font-family: var(--mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; }
-    .grid-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-    @media (max-width: 1040px) { .grid-2, .grid-eq { grid-template-columns: 1fr; } }
-
-    .card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 18px;
-      display: flex; flex-direction: column; gap: 13px;
-    }
-    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .card-head h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
-    .sub { font-size: 12px; color: var(--muted); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: linear-gradient(135deg, #2563eb, #0284c7); color: #fff; border-color: transparent; }
+    button.primary:hover:not(:disabled) { filter: brightness(1.1); }
+    button.ok-btn { background: var(--ok); color: #052e16; border-color: transparent; font-weight: 700; }
+    button.warn-btn { background: var(--warn-soft); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+    button.danger { background: var(--err-soft); color: var(--err); border-color: color-mix(in srgb, var(--err) 35%, transparent); }
+    button.xs { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
 
     .badge {
-      font-size: 10.5px; font-weight: 700; padding: 2px 8px;
-      border-radius: 999px; text-transform: uppercase; letter-spacing: 0.35px; white-space: nowrap;
+      font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 4px;
     }
-    .badge.online, .badge.passed, .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.ready, .badge.online, .badge.passed, .badge.PASS, .badge.ok, .badge.sending { background: var(--ok-soft); color: var(--ok); }
     .badge.muted, .badge.syncing, .badge.warn, .badge.offline { background: var(--warn-soft); color: var(--warn); }
-    .badge.stopped, .badge.failed, .badge.err { background: var(--err-soft); color: var(--err); }
+    .badge.stopped, .badge.failed, .badge.FAIL, .badge.err { background: var(--err-soft); color: var(--err); }
     .badge.paired, .badge.running, .badge.info, .badge.idle { background: var(--accent-soft); color: var(--accent); }
 
-    .topo-wrap { display: grid; grid-template-columns: 220px 1fr; gap: 14px; align-items: center; }
-    @media (max-width: 680px) { .topo-wrap { grid-template-columns: 1fr; } }
-    .mesh-svg { width: 100%; max-width: 220px; height: 175px; margin: 0 auto; display: block; }
-    .node-list { display: flex; flex-direction: column; gap: 8px; }
-    .node-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 9px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border);
+    .container { max-width: 1520px; margin: 0 auto; padding: 16px 22px 48px; display: flex; flex-direction: column; gap: 16px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .card-head h2 { margin: 0; font-size: 14.5px; font-weight: 700; letter-spacing: -0.2px; }
+    .sub { font-size: 11.5px; color: var(--muted); }
+    .mono { font-family: var(--mono); }
+
+    /* Campaign Banner */
+    .campaign-banner {
+      background: linear-gradient(180deg, color-mix(in srgb, var(--surface-2) 85%, transparent), var(--surface));
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 15px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .campaign-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .campaign-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+    .campaign-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .progress-track { height: 7px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+    .progress-fill {
+      height: 100%; border-radius: 999px; width: 0%;
+      background: linear-gradient(90deg, #2563eb, #06b6d4, #10b981);
+      transition: width 0.5s ease;
+    }
+    .toolbar-row {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding-top: 8px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted);
     }
 
-    .controls-row {
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
-      padding-top: 8px; border-top: 1px solid var(--border); font-size: 12px;
-    }
-    .controls-row label, .field { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
-    .field-col { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
     select, input[type="number"], input[type="text"] {
       background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
-      border-radius: 8px; padding: 6px 9px; font-family: inherit; font-size: 12.5px;
+      border-radius: 7px; padding: 5px 8px; font-family: inherit; font-size: 12px;
     }
 
-    .scenarios-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 11px; }
+    /* 3-Column Mission Control Cards (Row 1 Servers, Row 2 Clients) */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    @media (max-width: 1120px) { .grid-3 { grid-template-columns: 1fr; } }
+
+    .pc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.15s;
+    }
+    .pc-card.server { border-top: 3px solid var(--accent); }
+    .pc-card.server.is-muted { border-color: color-mix(in srgb, var(--warn) 55%, var(--border)); background: color-mix(in srgb, var(--warn-soft) 28%, var(--surface)); }
+    .pc-card.client { border-top: 3px solid var(--ok); }
+    .pc-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .pc-title { font-weight: 750; font-size: 14px; display: flex; align-items: center; gap: 7px; }
+    .pc-ip { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+    .stat-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+    .stat-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .stat-cell {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 8px;
+    }
+    .stat-cell .v { font-family: var(--mono); font-size: 13.5px; font-weight: 750; }
+    .stat-cell .k { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; margin-top: 1px; }
+    .btn-row { display: flex; gap: 5px; flex-wrap: wrap; }
+
+    /* Stage History Table */
+    .table-wrap { overflow-x: auto; max-height: 310px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: var(--mono); }
+    th {
+      text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.4px;
+      color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; background: var(--surface);
+    }
+    td { padding: 7px 10px; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); vertical-align: middle; }
+    tr:hover td { background: var(--surface-2); }
+
+    /* Secondary grids */
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; }
+    .grid-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 1040px) { .grid-2, .grid-eq { grid-template-columns: 1fr; } }
+
+    .scenarios-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
     .scenario-card {
       background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px;
-      padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+      padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 9px;
     }
     .scenario-card:hover { border-color: var(--accent); }
     .scenario-card h3 { margin: 0; font-size: 13px; font-weight: 700; }
     .scenario-card p { margin: 4px 0 0; font-size: 11.5px; color: var(--muted); }
-    .scenario-top, .scenario-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .tag { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
-
-    .metrics-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
-    @media (max-width: 600px) { .metrics-strip { grid-template-columns: repeat(2, 1fr); } }
-    .kpi { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; }
-    .kpi .k { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
-    .kpi .v { font-size: 17px; font-weight: 800; font-family: var(--mono); margin-top: 2px; }
-
-    .bars { display: flex; flex-direction: column; gap: 7px; }
-    .bar-row { display: grid; grid-template-columns: 60px 1fr 44px; align-items: center; gap: 8px; font-size: 12px; font-family: var(--mono); }
-    .bar-track { height: 9px; border-radius: 999px; background: var(--surface-2); overflow: hidden; border: 1px solid var(--border); }
-    .bar-fill { height: 100%; background: linear-gradient(90deg, #2563eb, #06b6d4); border-radius: 999px; transition: width 0.3s ease; }
+    .tag { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
 
     pre.terminal {
-      margin: 0; background: light-dark(#0f172a, #060910); color: #dbeafe;
+      margin: 0; background: light-dark(#0f172a, #050810); color: #dbeafe;
       font-family: var(--mono); font-size: 11.5px; line-height: 1.48;
-      padding: 13px; border-radius: 10px; max-height: 290px; overflow: auto;
+      padding: 13px; border-radius: 10px; max-height: 310px; overflow: auto;
       white-space: pre-wrap; word-break: break-word;
     }
-    .list-scroll { max-height: 210px; overflow: auto; display: flex; flex-direction: column; gap: 6px; font-family: var(--mono); font-size: 11.5px; }
-    .ev-item { display: grid; grid-template-columns: 58px 76px 1fr; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); align-items: center; }
+    .list-scroll { max-height: 220px; overflow: auto; display: flex; flex-direction: column; gap: 6px; font-family: var(--mono); font-size: 11.5px; }
+    .ev-item { display: grid; grid-template-columns: 58px 76px 1fr; gap: 8px; padding: 6px 8px; border-radius: 7px; background: var(--surface-2); align-items: center; }
 
-    .user-chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .user-chips { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
     .user-chip {
-      padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border);
+      padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border);
       background: var(--surface-2); font-size: 12px; font-weight: 600; cursor: pointer;
       display: inline-flex; align-items: center; gap: 6px;
     }
     .user-chip.selected { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-
     .form-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .form-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
     @media (max-width: 640px) { .form-2, .form-3 { grid-template-columns: 1fr; } }
-
-    .result-box {
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px 12px; font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap;
-    }
-    .peer-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      padding: 8px 10px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12px;
-    }
+    .field-col { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--muted); }
+    .result-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap; }
+    .peer-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; }
 
     dialog {
-      border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text);
+      border: 1px solid var(--border-strong); border-radius: 16px; background: var(--surface); color: var(--text);
       padding: 22px; max-width: 680px; width: calc(100% - 32px);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
     }
-    dialog::backdrop { background: rgba(6, 10, 20, 0.6); backdrop-filter: blur(4px); }
-    .pair-box {
-      background: var(--surface-2); border: 1px dashed var(--accent); border-radius: 12px;
-      padding: 14px; text-align: center; margin: 10px 0;
-    }
+    dialog::backdrop { background: rgba(4, 8, 18, 0.68); backdrop-filter: blur(5px); }
+    .pair-box { background: var(--surface-2); border: 1px dashed var(--accent); border-radius: 12px; padding: 14px; text-align: center; margin: 10px 0; }
     .pair-code { font-family: var(--mono); font-size: 20px; font-weight: 800; letter-spacing: 1px; color: var(--accent); }
-    .cmd-box {
-      background: light-dark(#0f172a, #060910); color: #a5f3fc; font-family: var(--mono);
-      font-size: 11.5px; padding: 9px 11px; border-radius: 8px; overflow-x: auto; margin: 6px 0;
-    }
-    .fleet-edit-row {
-      display: grid; grid-template-columns: 64px 100px 1fr 82px; gap: 8px; align-items: center; margin-bottom: 7px;
-    }
+    .cmd-box { background: #050810; color: #7dd3fc; font-family: var(--mono); font-size: 11.5px; padding: 9px 11px; border-radius: 8px; overflow-x: auto; margin: 5px 0; }
+    .fleet-edit-row { display: grid; grid-template-columns: 60px 102px 1fr 80px; gap: 8px; align-items: center; margin-bottom: 7px; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -267,136 +268,151 @@
     <div class="brand">
       <div class="logo">RM</div>
       <div>
-        <h1>RescueMesh 6-PC Control Center</h1>
-        <small>Cloud-P2P Smart-Campus Emergency Coordination</small>
+        <h1>RescueMesh · 6-PC Mission Control</h1>
+        <div class="health-pills">
+          <span class="badge info" id="hdrFleetBadge">0/3 servers · 1/3 clients</span>
+          <span class="badge info" id="hdrPresBadge">presence: checking</span>
+          <span class="badge ok" id="hdrLeaseBadge">leases: 0 dup grants</span>
+        </div>
       </div>
     </div>
 
     <nav class="tabs" role="tablist">
-      <button class="tab-btn active" id="tabCloudBtn" role="tab">Cloud &amp; Demo Control</button>
-      <button class="tab-btn" id="tabClientBtn" role="tab">Campus User / Client Portal</button>
+      <button class="tab-btn active" id="tabMissionBtn" role="tab">Mission Control &amp; Campaign</button>
+      <button class="tab-btn" id="tabSweepsBtn" role="tab">Sweeps, Demos &amp; Logs</button>
+      <button class="tab-btn" id="tabClientBtn" role="tab">Campus User Portal</button>
     </nav>
 
     <div class="header-actions">
       <button class="code-pill" id="openPairBtn" title="Pair & assign all 6 PCs">
-        <span class="dot"></span>
-        <span>6-PC Code: <strong id="hdrPairCode">...</strong></span>
+        <span class="pulse-dot"></span>
+        <span>Code: <strong id="hdrPairCode">...</strong></span>
       </button>
-      <button class="primary" id="startLocalBtn">Start 3-Node Cloud</button>
-      <button class="danger" id="stopLocalBtn">Stop Cloud</button>
+      <button class="primary" id="startLocalBtn">Start Local 3-Node</button>
+      <button class="danger" id="stopLocalBtn">Stop Local</button>
     </div>
   </header>
 
   <div class="container">
-    <!-- ALWAYS-VISIBLE 6-PC FLEET STATUS STRIP -->
-    <section aria-label="6-PC Fleet Status">
-      <div class="fleet-strip" id="fleetStrip"></div>
-    </section>
+    <!-- ==================== TAB 1: MISSION CONTROL & CAMPAIGN ==================== -->
+    <div id="viewMission" style="display:flex;flex-direction:column;gap:16px;">
+      <!-- Automated Campaign Control Banner -->
+      <section class="campaign-banner">
+        <div class="campaign-top">
+          <div class="campaign-meta">
+            <strong>Automated Phase 1 + Phase 2 Test Campaign</strong>
+            <span class="badge info" id="campStatusBadge">IDLE</span>
+            <span class="mono sub" id="campTimingTxt">Ready to run continuous 6-PC sweep &amp; failover campaign</span>
+          </div>
+          <div class="campaign-controls">
+            <label class="sub">Minutes: <input type="number" id="campMinsIn" value="150" min="2" max="600" style="width:66px" /></label>
+            <button class="primary" id="startCampBtn">Start Campaign</button>
+            <button id="smokeCampBtn">10m Smoke</button>
+            <button class="danger" id="stopCampBtn" disabled>Stop Campaign</button>
+          </div>
+        </div>
 
-    <!-- ==================== TAB 1: CLOUD & DEMO CONTROL ==================== -->
-    <div id="viewCloud" class="grid-2">
-      <div style="display:flex;flex-direction:column;gap:18px;">
+        <div class="progress-track"><div class="progress-fill" id="campProgress"></div></div>
+
+        <div class="sub mono" id="campStatsLine">
+          PASS 0 · FAIL 0 · Paxos Lease Ops: 0 (0 dup grants) · Results saved in stress/results/campaign_...
+        </div>
+
+        <div class="toolbar-row">
+          <label>Election policy:
+            <select id="policySel">
+              <option value="weighted">weighted</option>
+              <option value="cpu_only">cpu_only</option>
+              <option value="queue_only">queue_only</option>
+            </select>
+          </label>
+          <button class="xs" id="restartNodesBtn">Restart Nodes in Policy</button>
+          <span style="opacity:0.3">|</span>
+          <label>Users/client: <input type="number" id="loadUsersIn" value="8" min="1" max="50" style="width:52px" /></label>
+          <label>Reqs/batch: <input type="number" id="loadReqsIn" value="10" min="1" max="100" style="width:54px" /></label>
+          <button class="primary xs" id="startAllClientsBtn">Start All Clients</button>
+          <button class="danger xs" id="stopAllClientsBtn">Stop All</button>
+          <button class="xs" id="resetStatsBtn">Reset Stats</button>
+          <span style="margin-left:auto;" class="mono" id="rmNodesLabel">RM_NODES: ...</span>
+        </div>
+      </section>
+
+      <!-- Row 1: 3 Cloud Server PCs -->
+      <section class="grid-3" id="serversGrid"></section>
+
+      <!-- Row 2: 3 Client Generator PCs -->
+      <section class="grid-3" id="clientsGrid"></section>
+
+      <!-- Row 3: Live Campaign Stage History Table -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Phase 1 + Phase 2 Campaign Stage History (Live, Newest First)</h2>
+            <div class="sub">Every stage is appended live to <code>campaign_stages.csv</code> + <code>CAMPAIGN_SUMMARY.md</code></div>
+          </div>
+          <span class="badge info" id="histCountBadge">0 stages</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th><th>Cycle</th><th>Stage</th><th>PC</th><th>Duration</th><th>Fleet</th><th>Converged</th><th>Result</th><th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="campHistoryBody">
+              <tr><td colspan="9" style="color:var(--muted);text-align:center;padding:18px;">Click "Start Campaign" (or "10m Smoke") to begin continuous multi-cycle testing &amp; failover verification.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== TAB 2: SWEEPS, DEMOS & LOGS ==================== -->
+    <div id="viewSweeps" class="hidden grid-2">
+      <div style="display:flex;flex-direction:column;gap:16px;">
         <section class="card">
           <div class="card-head">
             <div>
-              <h2>3-Node Cloud Mesh &amp; Failover Monitor</h2>
-              <div class="sub">RM_NODES: <code id="rmNodesLabel" style="font-family:var(--mono)">...</code></div>
+              <h2>Phase 2 Parameter Sweeps (Individual or Full Suite)</h2>
+              <div class="sub">Saves CSVs + <code>PHASE2_SUMMARY.md</code> into <code>stress/results/</code></div>
             </div>
-            <span class="badge info" id="runStateBadge">Idle</span>
-          </div>
-
-          <div class="topo-wrap">
-            <svg class="mesh-svg" viewBox="0 0 220 175" aria-label="3-node cloud mesh">
-              <line id="link-1-2" x1="110" y1="34" x2="44" y2="138" stroke="var(--border)" stroke-width="2.5" stroke-dasharray="5 4" />
-              <line id="link-1-3" x1="110" y1="34" x2="176" y2="138" stroke="var(--border)" stroke-width="2.5" stroke-dasharray="5 4" />
-              <line id="link-2-3" x1="44" y1="138" x2="176" y2="138" stroke="var(--border)" stroke-width="2.5" stroke-dasharray="5 4" />
-              <g id="svg-n1" transform="translate(110,34)">
-                <circle r="22" fill="var(--surface-2)" stroke="var(--border)" stroke-width="3" />
-                <text text-anchor="middle" dy="4" fill="var(--text)" font-size="12" font-weight="700">N1</text>
-              </g>
-              <g id="svg-n2" transform="translate(44,138)">
-                <circle r="22" fill="var(--surface-2)" stroke="var(--border)" stroke-width="3" />
-                <text text-anchor="middle" dy="4" fill="var(--text)" font-size="12" font-weight="700">N2</text>
-              </g>
-              <g id="svg-n3" transform="translate(176,138)">
-                <circle r="22" fill="var(--surface-2)" stroke="var(--border)" stroke-width="3" />
-                <text text-anchor="middle" dy="4" fill="var(--text)" font-size="12" font-weight="700">N3</text>
-              </g>
-            </svg>
-            <div class="node-list" id="nodeList"></div>
-          </div>
-
-          <div class="controls-row">
-            <label>Policy:
-              <select id="policySel">
-                <option value="weighted">weighted (default)</option>
-                <option value="cpu_only">cpu_only</option>
-                <option value="queue_only">queue_only</option>
-              </select>
+            <label class="sub" style="display:flex;align-items:center;gap:6px;">
+              <input type="checkbox" id="sweepQuickChk" />
+              Quick Mode (unchecked = Full Lab Sweep)
             </label>
-            <label><input type="checkbox" id="failInjectChk" /> Auto Failure Injection</label>
-            <label>Period(s): <input type="number" id="failPeriodIn" value="10" min="4" max="60" style="width:56px" /></label>
-            <label>Max Mute(s): <input type="number" id="failMaxIn" value="4" min="1" max="20" style="width:52px" /></label>
-            <label>CPU Burn: <input type="number" id="workItersIn" value="0" min="0" max="50000" step="1000" style="width:72px" /></label>
           </div>
+          <div class="scenarios-grid" id="sweepsGrid"></div>
         </section>
 
         <section class="card">
           <div class="card-head">
             <div>
               <h2>Required Phase 1 &amp; Phase 2 Demo Scenarios</h2>
-              <div class="sub">One-click live execution against the 3-node cloud</div>
+              <div class="sub">One-click verification against the active 3-node cloud</div>
             </div>
             <button id="runAllTestsBtn">Run 75 Unit Tests</button>
           </div>
           <div class="scenarios-grid" id="scenariosGrid"></div>
         </section>
-
-        <section class="card">
-          <div class="card-head">
-            <div>
-              <h2>Phase 2 Parameter Sweeps (Individual or Full Suite)</h2>
-              <div class="sub">Run each Phase 2 experiment separately or all together → saves CSVs + PHASE2_SUMMARY.md</div>
-            </div>
-            <label class="field">
-              <input type="checkbox" id="sweepQuickChk" checked />
-              Quick Mode (uncheck for Full Lab Sweep)
-            </label>
-          </div>
-          <div class="scenarios-grid" id="sweepsGrid"></div>
-        </section>
       </div>
 
-      <div style="display:flex;flex-direction:column;gap:18px;">
+      <div style="display:flex;flex-direction:column;gap:16px;">
         <section class="card">
           <div class="card-head">
             <div>
-              <h2>Live Run Metrics &amp; Load Balance</h2>
-              <div class="sub" id="lastScenarioSub">Run any scenario to inspect latency, convergence &amp; win-share</div>
+              <h2>Live Command Output</h2>
+              <div class="sub" id="lastScenarioSub">Click any scenario or sweep card to inspect output</div>
             </div>
-            <span class="badge info" id="lastStatusBadge">—</span>
+            <span class="badge info" id="lastStatusBadge">Idle</span>
           </div>
-
-          <div class="metrics-strip">
-            <div class="kpi"><div class="k">Duration</div><div class="v" id="kpiDur">—</div></div>
-            <div class="kpi"><div class="k">Throughput</div><div class="v" id="kpiRps">—</div></div>
-            <div class="kpi"><div class="k">P95 Latency</div><div class="v" id="kpiP95">—</div></div>
-            <div class="kpi"><div class="k">Outcome</div><div class="v" id="kpiOut">—</div></div>
-          </div>
-
-          <div id="winShareWrap" style="display:none;">
-            <div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;">Election Win-Share Across Cloud Peers</div>
-            <div class="bars" id="winShareBars"></div>
-          </div>
-
-          <pre class="terminal" id="termOut">Ready. Click "Start 3-Node Cloud" or any scenario card on the left.</pre>
+          <pre class="terminal" id="termOut">Ready.</pre>
         </section>
 
         <section class="card">
           <div class="card-head">
             <div>
-              <h2>Cluster Event Feed</h2>
-              <div class="sub">Live pairing, presence, P2P, lease, failover &amp; sync events</div>
+              <h2>Cluster Event Audit Feed</h2>
+              <div class="sub">Pairing, failovers, recoveries, campaigns, P2P &amp; leases</div>
             </div>
           </div>
           <div class="list-scroll" id="eventList"></div>
@@ -404,204 +420,140 @@
       </div>
     </div>
 
-    <!-- ==================== TAB 2: CAMPUS USER / CLIENT PORTAL ==================== -->
-    <div id="viewClient" class="hidden" style="display:flex;flex-direction:column;gap:18px;">
-      <!-- Identity & Presence + Offline Toggle -->
+    <!-- ==================== TAB 3: CAMPUS USER / CLIENT PORTAL ==================== -->
+    <div id="viewClient" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
       <section class="card">
         <div class="card-head">
           <div>
             <h2>Campus User / Responder Identity &amp; Presence</h2>
-            <div class="sub">Register live users on PC 4 / 5 / 6 into the replicated Discovery Service (real UDP sockets)</div>
+            <div class="sub">Register live users on PC 4 / 5 / 6 into the replicated Discovery Service</div>
           </div>
-          <div class="user-chips" id="activeUsersBar">
-            <span class="sub">No active users yet — register one below!</span>
-          </div>
+          <div class="user-chips" id="activeUsersBar"><span class="sub">No active users yet</span></div>
         </div>
-
         <div class="form-3">
           <label class="field-col">User ID <input type="text" id="cliUserId" value="alice" /></label>
           <label class="field-col">Assigned Client PC
-            <select id="cliPcSlot">
-              <option value="4">PC 4 (Client 1)</option>
-              <option value="5">PC 5 (Client 2)</option>
-              <option value="6">PC 6 (Client 3)</option>
-            </select>
+            <select id="cliPcSlot"><option value="4">PC 4 (Client 1)</option><option value="5">PC 5 (Client 2)</option><option value="6">PC 6 (Client 3)</option></select>
           </label>
           <label class="field-col">Role
-            <select id="cliRole">
-              <option value="VolunteerResponder">VolunteerResponder</option>
-              <option value="CampusClient">CampusClient</option>
-              <option value="ResourceProvider">ResourceProvider</option>
-            </select>
+            <select id="cliRole"><option value="VolunteerResponder">VolunteerResponder</option><option value="CampusClient">CampusClient</option><option value="ResourceProvider">ResourceProvider</option></select>
           </label>
           <label class="field-col">Campus Zone (0–3) <input type="number" id="cliZone" value="0" min="0" max="5" /></label>
           <label class="field-col">Primary Capability
-            <select id="cliCap">
-              <option value="Medical">Medical</option>
-              <option value="Logistics">Logistics</option>
-              <option value="Security">Security</option>
-              <option value="Network">Network</option>
-              <option value="Electrical">Electrical</option>
-              <option value="Hazmat">Hazmat</option>
-              <option value="Plumbing">Plumbing</option>
-            </select>
+            <select id="cliCap"><option value="Medical">Medical</option><option value="Logistics">Logistics</option><option value="Security">Security</option><option value="Network">Network</option><option value="Electrical">Electrical</option><option value="Hazmat">Hazmat</option><option value="Plumbing">Plumbing</option></select>
           </label>
           <div style="display:flex;align-items:flex-end;gap:8px;">
             <button class="primary" id="cliRegisterBtn" style="flex:1;justify-content:center;">Go Online (Register)</button>
             <button class="warn-btn" id="cliOfflineToggleBtn" disabled>Go Offline</button>
           </div>
         </div>
-
         <div id="offlineQueuePanel" class="result-box hidden"></div>
       </section>
 
       <div class="grid-eq">
-        <!-- Report Incident (Phase 1 Cloud) -->
         <section class="card">
-          <div class="card-head">
-            <div>
-              <h2>1. Report Emergency Incident (Cloud Planning)</h2>
-              <div class="sub">Multicasts to all 3 cloud peers → Load-Bully election → Hungarian ResponsePlan</div>
-            </div>
-          </div>
+          <div class="card-head"><div><h2>1. Report Emergency Incident (Cloud Planning)</h2><div class="sub">Multicasts to all 3 cloud peers → Load-Bully election → Hungarian ResponsePlan</div></div></div>
           <div class="form-3">
             <label class="field-col">Category
-              <select id="incCat">
-                <option value="MedicalTechnicalAssistance">Medical / Tech Assist</option>
-                <option value="PowerOutage">Power Outage</option>
-                <option value="LabIncident">Lab Incident (Hazmat)</option>
-                <option value="LocalizedFlooding">Localized Flooding</option>
-                <option value="BlockedRoad">Blocked Road</option>
-                <option value="NetworkOutage">Network Outage</option>
-              </select>
+              <select id="incCat"><option value="MedicalTechnicalAssistance">Medical / Tech Assist</option><option value="PowerOutage">Power Outage</option><option value="LabIncident">Lab Incident (Hazmat)</option><option value="LocalizedFlooding">Localized Flooding</option><option value="BlockedRoad">Blocked Road</option><option value="NetworkOutage">Network Outage</option></select>
             </label>
             <label class="field-col">Zone <input type="number" id="incZone" value="0" min="0" max="5" /></label>
             <label class="field-col">Severity (1–5) <input type="number" id="incSev" value="5" min="1" max="5" /></label>
           </div>
-          <div>
-            <button class="primary" id="incSubmitBtn">Submit Incident to Cloud</button>
-          </div>
-          <div class="result-box" id="incResultBox">Submit an incident to see which cloud node was elected and the computed ResponsePlan.</div>
+          <div><button class="primary" id="incSubmitBtn">Submit Incident to Cloud</button></div>
+          <div class="result-box" id="incResultBox">Submit an incident to see the elected cloud node and computed ResponsePlan.</div>
         </section>
 
-        <!-- Resource Lease & Conflict Handling (Phase 2 Paxos) -->
         <section class="card">
-          <div class="card-head">
-            <div>
-              <h2>2. Resource Lease &amp; Conflict Reconciliation (Paxos)</h2>
-              <div class="sub">Claim/release via 3-node Paxos majority, or claim while OFFLINE to test conflicts</div>
-            </div>
-          </div>
+          <div class="card-head"><div><h2>2. Resource Lease &amp; Conflict Reconciliation (Paxos)</h2><div class="sub">Claim/use/release via 3-node Paxos majority</div></div></div>
           <div class="form-2">
             <label class="field-col">Resource ID <input type="text" id="leaseResIn" value="generator-1" /></label>
-            <label class="field-col">Fencing Token (for Release / Use) <input type="number" id="leaseTokIn" value="1" min="0" /></label>
+            <label class="field-col">Fencing Token <input type="number" id="leaseTokIn" value="1" min="0" /></label>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div class="btn-row">
             <button class="primary" id="leaseClaimBtn">Claim Lease</button>
             <button id="leaseUseBtn">Use (Check Fencing)</button>
             <button id="leaseReleaseBtn">Release</button>
             <button id="leaseQueryBtn">Query All 3 Nodes</button>
           </div>
-          <div class="result-box" id="leaseResultBox">Claim a resource as alice, then switch to bob (or go offline) and claim the same resource to see Paxos conflict detection!</div>
+          <div class="result-box" id="leaseResultBox">Claim a resource as alice, then test conflict from Bob or Offline mode.</div>
         </section>
 
-        <!-- Peer Discovery + Direct P2P Send -->
         <section class="card">
-          <div class="card-head">
-            <div>
-              <h2>3. Discover Online Peers &amp; Send Direct P2P</h2>
-              <div class="sub">Queries replicated cloud directory, then sends UDP directly peer-to-peer (no cloud relay)</div>
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <select id="discKind">
-              <option value="All">Filter: All Online</option>
-              <option value="Zone">Filter: Zone</option>
-              <option value="Capability">Filter: Capability</option>
-            </select>
-            <input type="text" id="discVal" placeholder="0 or Medical" style="width:120px" />
+          <div class="card-head"><div><h2>3. Discover Online Peers &amp; Send Direct P2P</h2><div class="sub">Queries cloud directory, then sends direct UDP peer-to-peer</div></div></div>
+          <div class="btn-row" style="align-items:center;">
+            <select id="discKind"><option value="All">All Online</option><option value="Zone">Zone</option><option value="Capability">Capability</option></select>
+            <input type="text" id="discVal" placeholder="0 or Medical" style="width:110px" />
             <button class="primary" id="discQueryBtn">Discover Peers</button>
           </div>
-          <div class="list-scroll" id="discPeersList">
-            <div class="sub">Click "Discover Peers" to query the replicated Discovery Service.</div>
-          </div>
-          <div class="controls-row" style="padding-top:10px;">
-            <input type="text" id="p2pTargetEp" placeholder="Target endpoint (click peer above)" style="flex:1;min-width:150px;" />
-            <input type="text" id="p2pIncId" value="inc-campus-1" style="width:115px;" />
-            <input type="text" id="p2pText" value="Medkit dispatched to Zone 0" style="flex:1.2;min-width:160px;" />
-            <button class="ok-btn" id="p2pSendBtn">Send Direct P2P</button>
+          <div class="list-scroll" id="discPeersList"><div class="sub">Click "Discover Peers" to query the replicated Discovery Service.</div></div>
+          <div class="btn-row" style="padding-top:6px;">
+            <input type="text" id="p2pTargetEp" placeholder="Target endpoint" style="flex:1;min-width:130px;" />
+            <input type="text" id="p2pIncId" value="inc-campus-1" style="width:105px;" />
+            <input type="text" id="p2pText" value="Medkit dispatched" style="flex:1;min-width:130px;" />
+            <button class="ok-btn" id="p2pSendBtn">Send P2P</button>
           </div>
         </section>
 
-        <!-- Live Direct P2P Inbox -->
         <section class="card">
           <div class="card-head">
-            <div>
-              <h2>4. Direct P2P Inbox (Active User)</h2>
-              <div class="sub" id="inboxSub">Listening on active user's UDP P2P endpoint</div>
-            </div>
+            <div><h2>4. Direct P2P Inbox (Active User)</h2><div class="sub" id="inboxSub">Listening on active user's UDP endpoint</div></div>
             <span class="badge info" id="inboxCountBadge">0 msgs</span>
           </div>
-          <div class="list-scroll" id="p2pInboxList" style="max-height:280px;">
-            <div class="sub">Register two users (e.g. alice on PC 4 and bob on PC 5), discover peers, and send a direct P2P message!</div>
-          </div>
+          <div class="list-scroll" id="p2pInboxList" style="max-height:260px;"><div class="sub">No direct P2P messages received yet.</div></div>
         </section>
       </div>
     </div>
   </div>
 
-  <!-- Native Modal Dialog: 6-PC Fleet Role Assignment & Pairing Code -->
+  <!-- Native Modal Dialog: 6-PC Pairing Code & Role Assignment -->
   <dialog id="pairDialog">
     <div class="card-head" style="margin-bottom:8px;">
       <div>
-        <h2>6-PC Fleet Assignment &amp; Pairing Code</h2>
-        <div class="sub">Assign which PCs are Cloud Nodes (1–3) vs Client Frontends (4–6), or pair remotely via code</div>
+        <h2>6-PC Cluster Pairing &amp; Role Assignment</h2>
+        <div class="sub">Pair Cloud Servers (PC 1–3) and Client Generators (PC 5–6) via one command</div>
       </div>
-      <button id="closePairBtn" aria-label="Close">✕</button>
+      <button id="closePairBtn">✕</button>
     </div>
-
     <div class="pair-box">
-      <div style="font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:0.6px;">Cluster Pairing Code</div>
+      <div class="sub" style="text-transform:uppercase;letter-spacing:0.6px;">Cluster Pairing Code</div>
       <div class="pair-code" id="dlgPairCode">...</div>
-      <div style="margin-top:8px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+      <div class="btn-row" style="justify-content:center;margin-top:8px;">
         <button class="primary" id="copyCodeBtn">Copy Code</button>
-        <button id="copyNodeCmdBtn">Copy Cloud Node Join Cmd</button>
-        <button id="copyClientCmdBtn">Copy Client PC Join Cmd</button>
+        <button id="copyNodeCmdBtn">Copy Server Join Cmd</button>
+        <button id="copyClientCmdBtn">Copy Client Join Cmd</button>
       </div>
     </div>
-
-    <div style="font-size:12px;color:var(--muted);">Cloud PC (Node 2/3):</div>
+    <div class="sub">On Cloud Server PCs (PC 1, 2, 3 — waits automatically until all 3 pair!):</div>
     <div class="cmd-box" id="dlgNodeCmd">...</div>
-    <div style="font-size:12px;color:var(--muted);">Client PC (PC 4/5/6 — or just open <code id="dlgLanUrl">...</code> in browser):</div>
+    <div class="sub">On Client Generator PCs (PC 5, 6 — runs real distributed load &amp; P2 tests):</div>
     <div class="cmd-box" id="dlgClientCmd">...</div>
-
-    <div style="margin-top:14px;font-size:12.5px;font-weight:700;margin-bottom:8px;">Assign All 6 PCs (Cloud vs Client)</div>
+    <div style="margin-top:12px;font-size:12.5px;font-weight:700;margin-bottom:7px;">Manual 6-PC Override</div>
     <div id="fleetEditRows"></div>
-    <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;">
+    <div style="margin-top:10px;display:flex;justify-content:flex-end;gap:8px;">
       <button id="cancelFleetBtn">Cancel</button>
-      <button class="primary" id="saveFleetBtn">Save 6-PC Assignments</button>
+      <button class="primary" id="saveFleetBtn">Save Topology</button>
     </div>
   </dialog>
 
   <script>
     const SCENARIOS = [
-      { id: "e2e", tag: "P1 + P2", title: "Full End-to-End Flow", desc: "Discovery → Cloud Plan → P2P Hop + Dedup → Paxos Lease + 3-Node Convergence → Offline Reconcile" },
-      { id: "client", tag: "Phase 1", title: "Normal Cloud & Load Balance", desc: "60 concurrent incident requests across 3 nodes; p95/p99 latency, RPS & election win-share" },
-      { id: "discover", tag: "Phase 2", title: "Peer Discovery & Presence", desc: "Registers 12 simulated users & queries replicated directory by zone and capability" },
-      { id: "p2p-demo", tag: "Phase 2", title: "P2P Dissemination (A–G)", desc: "Zone filtering, stale protection, duplicate suppression, hop limits & 120-msg scale benchmark" },
-      { id: "offline", tag: "Phase 2", title: "Offline Queue & Reconcile", desc: "Disconnects client, supersedes stale update, queues speculative claims & reconciles on reconnect" },
-      { id: "conflict", tag: "Phase 2", title: "Concurrent Lease Conflict", desc: "Two clients race via different nodes; Paxos elects 1 winner & verifies all 3 nodes match" },
-      { id: "lease-scenario", tag: "Phase 2", title: "Stale-View Conflict (v7 vs v8)", desc: "Offline client claims from v7 while online client advances to v8; logs visible conflict" },
-      { id: "lease-bench", tag: "Stress", title: "Paxos Lease Benchmark", desc: "Measures Paxos resource-lease throughput and latency across the live 3-node cluster" },
+      { id: "e2e", tag: "P1+P2", title: "Full End-to-End Flow", desc: "Discovery → Plan → P2P Hop+Dedup → Paxos Lease+3-Node Convergence → Offline Reconcile" },
+      { id: "client", tag: "Phase 1", title: "Normal Cloud & Load Balance", desc: "60 concurrent incidents across 3 nodes; p95/p99 latency, RPS & win-share" },
+      { id: "discover", tag: "Phase 2", title: "Peer Discovery & Presence", desc: "Registers 12 users & queries replicated directory by zone and capability" },
+      { id: "p2p-demo", tag: "Phase 2", title: "P2P Dissemination (A–G)", desc: "Zone filter, stale protection, dedup, bounded hops & scale benchmark" },
+      { id: "offline", tag: "Phase 2", title: "Offline Queue & Reconcile", desc: "Disconnects client, supersedes stale update, queues speculative claims & reconciles" },
+      { id: "conflict", tag: "Phase 2", title: "Concurrent Lease Conflict", desc: "Two clients race via different nodes; Paxos elects 1 winner & checks all 3 nodes" },
+      { id: "lease-scenario", tag: "Phase 2", title: "Stale-View Conflict (v7 vs v8)", desc: "Offline client claims from v7 while online client advances to v8" },
+      { id: "lease-bench", tag: "Stress", title: "Paxos Lease Benchmark", desc: "High-concurrency Paxos lease throughput/latency & duplicate_grants=0 check" },
     ];
-
     const SWEEPS = [
-      { id: "p2-sweep-discovery", tag: "P2-A", title: "Discovery & Convergence Sweep", desc: "Sweeps 10–100 users, measures query latency (p95/p99) & verifies 3-node directory equality" },
-      { id: "p2-sweep-p2p", tag: "P2-B", title: "P2P Hop & Peer Sweep", desc: "Sweeps max_hops (1–3) & peer counts; logs delivery rate, dup_rate & fwd_overhead" },
-      { id: "p2-sweep-offline", tag: "P2-C", title: "Offline & Conflict Sweep", desc: "Repeats offline replay, concurrent conflict & v7-vs-v8 stale-view conflict tests" },
-      { id: "p2-sweep-lease", tag: "P2-D", title: "Paxos Lease Contention Sweep", desc: "Sweeps client/resource contention; checks p95/p99, ops/s & duplicate_grants=0 invariant" },
-      { id: "p2-sweep-e2e", tag: "P2-E", title: "Full E2E Convergence Sweep", desc: "Repeats full Phase 1+2 E2E flow & verifies 3-node committed-state convergence" },
-      { id: "phase2-suite-lab", tag: "ALL", title: "Run All 5 Phase 2 Sweeps", desc: "Runs P2-A through P2-E sequentially & generates full PHASE2_SUMMARY.md report" },
+      { id: "p2-sweep-discovery", tag: "P2-A", title: "Discovery & Convergence Sweep", desc: "20–100 users, query latency (p95/p99) & 3-node directory equality" },
+      { id: "p2-sweep-p2p", tag: "P2-B", title: "P2P Hop & Peer Sweep", desc: "Sweeps max_hops (1–3) × peers (8, 16); delivery, dup_rate & fwd_overhead" },
+      { id: "p2-sweep-offline", tag: "P2-C", title: "Offline & Conflict Sweep", desc: "5x offline replay, concurrent conflict & v7-vs-v8 stale-view sweeps" },
+      { id: "p2-sweep-lease", tag: "P2-D", title: "Paxos Lease Contention Sweep", desc: "10–30 clients × 5–10 resources; p95/p99, ops/s & duplicate_grants=0" },
+      { id: "p2-sweep-e2e", tag: "P2-E", title: "Full E2E Convergence Sweep", desc: "5x full Phase 1+2 E2E flow with 3-node committed-state verification" },
+      { id: "phase2-suite-lab", tag: "ALL", title: "Run All 5 Phase 2 Sweeps", desc: "Runs P2-A through P2-E sequentially & generates PHASE2_SUMMARY.md" },
     ];
 
     let latestState = null;
@@ -609,229 +561,252 @@
     const el = (id) => document.getElementById(id);
 
     async function api(path, body) {
-      const opts = body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {};
+      const opts = body !== undefined ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {};
       const r = await fetch(path, opts);
       return r.json();
     }
 
+    function fmtHMS(secs) {
+      secs = Math.max(0, Math.floor(secs || 0));
+      const h = String(Math.floor(secs / 3600)).padStart(2, "0");
+      const m = String(Math.floor((secs % 3600) / 60)).padStart(2, "0");
+      const s = String(secs % 60).padStart(2, "0");
+      return `${h}:${m}:${s}`;
+    }
+
     // Tabs
     function setTab(which) {
-      el("tabCloudBtn").classList.toggle("active", which === "cloud");
+      el("tabMissionBtn").classList.toggle("active", which === "mission");
+      el("tabSweepsBtn").classList.toggle("active", which === "sweeps");
       el("tabClientBtn").classList.toggle("active", which === "client");
-      el("viewCloud").classList.toggle("hidden", which !== "cloud");
+      el("viewMission").classList.toggle("hidden", which !== "mission");
+      el("viewSweeps").classList.toggle("hidden", which !== "sweeps");
       el("viewClient").classList.toggle("hidden", which !== "client");
     }
-    el("tabCloudBtn").onclick = () => setTab("cloud");
+    el("tabMissionBtn").onclick = () => setTab("mission");
+    el("tabSweepsBtn").onclick = () => setTab("sweeps");
     el("tabClientBtn").onclick = () => setTab("client");
 
-    function renderFleetStrip(state) {
-      const strip = el("fleetStrip");
-      strip.innerHTML = "";
-      for (const pc of state.fleet) {
-        const isNode = pc.role === "node";
-        const roleLabel = isNode ? `Cloud Node ${pc.node_id || pc.slot}` : "Client Frontend";
-        const addr = isNode ? `${pc.host}:${pc.port}` : pc.host;
-        const tile = document.createElement("div");
-        tile.className = `pc-tile ${isNode ? "node-role" : "client-role"}`;
-        tile.innerHTML = `
-          <div class="pc-top">
-            <span class="pc-name">${pc.label}</span>
-            <span class="badge ${pc.status}">${pc.status}</span>
-          </div>
-          <div class="pc-role">${roleLabel}</div>
-          <div class="pc-ip">${addr}</div>
-          <div class="pc-ev" title="${pc.last_event || ""}">${pc.last_event || "—"}</div>
-        `;
-        tile.onclick = () => {
-          if (!isNode) {
-            el("cliPcSlot").value = String(pc.slot);
-            setTab("client");
-          } else {
-            openPairDialog();
-          }
-        };
-        strip.appendChild(tile);
+    function renderHeader(state) {
+      const c = state.convergence || {};
+      el("hdrFleetBadge").className = `badge ${c.servers_ready === 3 ? "ok" : "warn"}`;
+      el("hdrFleetBadge").textContent = `${c.servers_ready || 0}/3 servers · ${c.clients_active || 1}/3 clients`;
+      el("hdrPresBadge").className = `badge ${c.presence_converged ? "ok" : "warn"}`;
+      el("hdrPresBadge").textContent = c.presence_converged ? "presence: converged" : "presence: syncing";
+      el("hdrLeaseBadge").className = `badge ${c.leases_safe ? "ok" : "err"}`;
+      el("hdrLeaseBadge").textContent = c.leases_safe ? `leases: ${state.campaign.total_lease_ops || 0} ops · 0 dup` : "leases: VIOLATION";
+      el("hdrPairCode").textContent = state.pair_code;
+      el("rmNodesLabel").textContent = `RM_NODES: ${state.rm_nodes}`;
+    }
+
+    function renderCampaign(state) {
+      const camp = state.campaign || {};
+      const running = !!camp.running;
+      el("startCampBtn").disabled = running;
+      el("smokeCampBtn").disabled = running;
+      el("stopCampBtn").disabled = !running;
+
+      const sb = el("campStatusBadge");
+      sb.className = `badge ${running ? "ok" : camp.stage === "completed" ? "ok" : "info"}`;
+      sb.textContent = running ? `RUNNING (cycle ${camp.cycle})` : (camp.stage || "IDLE").toUpperCase();
+
+      if (running) {
+        el("campTimingTxt").textContent = `stage: ${camp.stage} · elapsed ${fmtHMS(camp.elapsed_s)} · left ${fmtHMS(camp.left_s)}`;
+        const total = Math.max(1, (camp.duration_min || 1) * 60);
+        el("campProgress").style.width = `${Math.min(100, Math.round((camp.elapsed_s / total) * 100))}%`;
+      } else {
+        el("campTimingTxt").textContent = camp.out_dir ? `Last campaign saved to ${camp.out_dir}` : "Set duration (e.g. 150 min = 2.5h) and click Start Campaign";
+        el("campProgress").style.width = camp.stage === "completed" ? "100%" : "0%";
+      }
+
+      el("campStatsLine").textContent =
+        `PASS ${camp.pass_count || 0} · FAIL ${camp.fail_count || 0} · Paxos Lease Ops: ${camp.total_lease_ops || 0} (${camp.total_dup_grants || 0} dup grants)` +
+        (camp.out_dir ? ` · Saved to ${camp.out_dir}` : "");
+
+      const hist = camp.history || [];
+      el("histCountBadge").textContent = `${hist.length} stages`;
+      if (hist.length > 0) {
+        el("campHistoryBody").innerHTML = hist.map((h) => `
+          <tr>
+            <td style="color:var(--muted)">${h.ts}</td>
+            <td>${h.cycle}</td>
+            <td><strong>${h.stage}</strong></td>
+            <td>${h.pc}</td>
+            <td>${h.duration_ms} ms</td>
+            <td>${h.fleet}</td>
+            <td><span class="badge ${h.converged === "YES" ? "ok" : "warn"}">${h.converged}</span></td>
+            <td><span class="badge ${h.status}">${h.status}</span></td>
+            <td style="color:var(--muted)">${h.detail}</td>
+          </tr>
+        `).join("");
       }
     }
 
-    function renderNodes(state) {
-      const list = el("nodeList");
-      list.innerHTML = "";
-      const colors = { online: "var(--ok)", paired: "var(--accent)", muted: "var(--warn)", syncing: "var(--warn)", stopped: "var(--err)" };
+    function renderServers(state) {
+      const grid = el("serversGrid");
+      grid.innerHTML = "";
       state.nodes.forEach((n, idx) => {
         const nid = n.node_id || (idx + 1);
-        const g = el(`svg-n${nid}`);
-        if (g) g.querySelector("circle").setAttribute("stroke", colors[n.status] || "var(--border)");
-        const row = document.createElement("div");
-        row.className = "node-row";
-        row.innerHTML = `
-          <div style="min-width:0;">
-            <div style="font-weight:700;font-size:13px;">${n.label} · Node ${nid} <span class="tag">${n.mode}</span></div>
-            <div class="pc-ip">${n.host}:${n.port}</div>
-            ${n.last_event ? `<div class="pc-ev" title="${n.last_event}">${n.last_event}</div>` : ""}
+        const isMuted = n.status === "muted";
+        const statusLabel = isMuted && n.mute_left_s > 0 ? `muted ${n.mute_left_s}s` : n.status;
+        const card = document.createElement("div");
+        card.className = `pc-card server ${isMuted ? "is-muted" : ""}`;
+        card.innerHTML = `
+          <div class="pc-head">
+            <div class="pc-title">${n.label} · Server ${nid} <span class="tag">${n.mode}</span></div>
+            <span class="badge ${n.status}">${statusLabel}</span>
           </div>
-          <span class="badge ${n.status}">${n.status}</span>
+          <div class="pc-ip">${n.host}:${n.port} · pid ${n.pid || "—"}</div>
+          <div class="stat-grid-4">
+            <div class="stat-cell"><div class="v">${n.cpu_pct || 0}%</div><div class="k">CPU</div></div>
+            <div class="stat-cell"><div class="v">${n.p2_online || 0}</div><div class="k">P2 Online</div></div>
+            <div class="stat-cell" style="grid-column:span 2;"><div class="v">${n.pres_digest || "—"}</div><div class="k">Pres Digest</div></div>
+          </div>
+          <div class="sub mono" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${n.last_event || ""}">${n.last_event || "Waiting for node..."}</div>
+          <div class="btn-row">
+            <button class="xs warn-btn" data-act="mute" data-sec="5">Mute 5s</button>
+            <button class="xs warn-btn" data-act="mute" data-sec="20">Mute 20s</button>
+            <button class="xs" data-act="cpu" data-sec="25">CPU 25s</button>
+            <button class="xs danger" data-act="kill" data-sec="0">Kill</button>
+            <button class="xs" data-act="restart" data-sec="0">Restart</button>
+          </div>
         `;
-        list.appendChild(row);
+        card.querySelectorAll("[data-act]").forEach((b) => {
+          b.onclick = async () => {
+            await api("/api/server/action", { slot: n.slot, action: b.dataset.act, seconds: Number(b.dataset.sec || 0) });
+            refresh();
+          };
+        });
+        grid.appendChild(card);
       });
-      const online = (i) => ["online", "paired", "syncing"].includes(state.nodes[i - 1]?.status);
-      for (const [a, b] of [[1, 2], [1, 3], [2, 3]]) {
-        const line = el(`link-${a}-${b}`);
-        if (line) {
-          const active = online(a) && online(b);
-          line.setAttribute("stroke", active ? "var(--ok)" : "var(--border)");
-          line.setAttribute("stroke-dasharray", active ? "none" : "5 4");
-        }
-      }
     }
 
-    function renderScenarios(state) {
-      const grid = el("scenariosGrid");
-      const busy = state?.active_run?.status === "running";
+    function renderClientPCs(state) {
+      const grid = el("clientsGrid");
       grid.innerHTML = "";
-      for (const s of SCENARIOS) {
-        const res = state?.scenario_results?.[s.id];
-        const statusHtml = res ? `<span class="badge ${res.status}">${res.status}</span>` : `<span class="tag">${s.tag}</span>`;
+      const quickBtns = [
+        ["e2e", "All E2E"], ["discover", "Discovery"], ["p2p", "P2P"],
+        ["p2p-demo", "Dissem"], ["offline", "Offline"], ["conflict", "Conflict"], ["lease-bench", "Lease"],
+      ];
+      state.client_pcs.forEach((c, idx) => {
+        const lastTxt = c.last_task
+          ? `Last: ${c.last_task} ${c.last_task_ok ? "PASS" : "FAIL"} (${c.last_task_ms}ms)`
+          : (c.mode === "host" ? "Host controller + Client 1" : "Run --join --role client to pair");
         const card = document.createElement("div");
-        card.className = "scenario-card";
+        card.className = "pc-card client";
         card.innerHTML = `
-          <div>
-            <div class="scenario-top"><h3>${s.title}</h3>${statusHtml}</div>
-            <p>${s.desc}</p>
+          <div class="pc-head">
+            <div class="pc-title">${c.label} · Client ${idx + 1} <span class="tag">${c.mode}</span></div>
+            <span class="badge ${c.status}">${c.status}</span>
           </div>
-          <div class="scenario-foot">
-            <span class="pc-ip">${res ? `${res.duration_ms} ms` : "Not run"}</span>
-            <button class="primary" ${busy ? "disabled" : ""} data-run="${s.id}">Run</button>
+          <div class="pc-ip">${c.host} · ${lastTxt}</div>
+          <div class="stat-grid-3">
+            <div class="stat-cell"><div class="v">${c.req_s || 0}</div><div class="k">req/s</div></div>
+            <div class="stat-cell"><div class="v">${c.p50_ms || 0} ms</div><div class="k">p50</div></div>
+            <div class="stat-cell"><div class="v">${c.p95_ms || 0} ms</div><div class="k">p95</div></div>
+            <div class="stat-cell"><div class="v">${c.total_ok || 0}</div><div class="k">total ok</div></div>
+            <div class="stat-cell"><div class="v">${c.total_fail || 0}</div><div class="k">failed</div></div>
+            <div class="stat-cell"><div class="v">${c.retried || 0}</div><div class="k">retried</div></div>
+          </div>
+          <div class="btn-row">
+            ${quickBtns.map(([id, lbl]) => `<button class="xs" data-ctask="${id}">${lbl}</button>`).join("")}
           </div>
         `;
-        card.querySelector("[data-run]").onclick = () => triggerScenario(s.id);
+        card.querySelectorAll("[data-ctask]").forEach((b) => {
+          b.onclick = async () => {
+            await api("/api/run", { scenario: b.dataset.ctask, slot: c.slot, params: {} });
+            setTab("sweeps");
+            refresh();
+          };
+        });
         grid.appendChild(card);
-      }
+      });
+    }
+
+    function renderSweepsAndScenarios(state) {
+      const busy = state?.active_run?.status === "running";
+      const renderList = (containerId, list, isSweep) => {
+        const box = el(containerId);
+        box.innerHTML = "";
+        for (const s of list) {
+          const isQuick = el("sweepQuickChk").checked;
+          const key = isSweep && s.id === "phase2-suite-lab" && isQuick ? "phase2-suite-quick" : s.id;
+          const res = state?.scenario_results?.[key] || state?.scenario_results?.[s.id];
+          const badge = res ? `<span class="badge ${res.status}">${res.status}</span>` : `<span class="tag">${s.tag}</span>`;
+          const card = document.createElement("div");
+          card.className = "scenario-card";
+          card.innerHTML = `
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><h3>${s.title}</h3>${badge}</div>
+              <p>${s.desc}</p>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="pc-ip">${res ? `${res.duration_ms} ms` : "Ready"}</span>
+              <button class="primary xs" ${busy ? "disabled" : ""} data-run="1">Run</button>
+            </div>
+          `;
+          card.querySelector("[data-run]").onclick = async () => {
+            const targetId = isSweep && s.id === "phase2-suite-lab" && isQuick ? "phase2-suite-quick" : s.id;
+            await api("/api/run", { scenario: targetId, params: isSweep ? { quick: isQuick } : {}, slot: 4 });
+            refresh();
+          };
+          box.appendChild(card);
+        }
+      };
+      renderList("sweepsGrid", SWEEPS, true);
+      renderList("scenariosGrid", SCENARIOS, false);
       el("runAllTestsBtn").disabled = busy;
 
-      const sGrid = el("sweepsGrid");
-      sGrid.innerHTML = "";
-      for (const s of SWEEPS) {
-        const key = s.id === "phase2-suite-lab" && el("sweepQuickChk").checked ? "phase2-suite-quick" : s.id;
-        const res = state?.scenario_results?.[key] || state?.scenario_results?.[s.id];
-        const statusHtml = res ? `<span class="badge ${res.status}">${res.status}</span>` : `<span class="tag">${s.tag}</span>`;
-        const card = document.createElement("div");
-        card.className = "scenario-card";
-        card.innerHTML = `
-          <div>
-            <div class="scenario-top"><h3>${s.title}</h3>${statusHtml}</div>
-            <p>${s.desc}</p>
-          </div>
-          <div class="scenario-foot">
-            <span class="pc-ip">${res ? `${res.duration_ms} ms` : "Not run"}</span>
-            <button class="primary" ${busy ? "disabled" : ""} data-sweep="${s.id}">Run</button>
-          </div>
-        `;
-        card.querySelector("[data-sweep]").onclick = () => {
-          const isQuick = el("sweepQuickChk").checked;
-          if (s.id === "phase2-suite-lab") {
-            triggerScenario(isQuick ? "phase2-suite-quick" : "phase2-suite-lab");
-          } else {
-            triggerScenario(s.id, { quick: isQuick });
-          }
-        };
-        sGrid.appendChild(card);
-      }
-    }
-
-    function renderRunPanel(state) {
       const run = state.active_run;
-      const badge = el("runStateBadge");
-      if (!run) { badge.className = "badge info"; badge.textContent = "Idle"; return; }
-      badge.className = `badge ${run.status}`;
-      badge.textContent = run.status === "running" ? `Running ${run.scenario}...` : `${run.scenario}: ${run.status}`;
-      el("lastScenarioSub").textContent = `Scenario: ${run.scenario} · Started ${run.started_at}`;
-      el("lastStatusBadge").className = `badge ${run.status}`;
-      el("lastStatusBadge").textContent = run.status;
-      el("kpiDur").textContent = run.duration_ms ? `${run.duration_ms}ms` : "...";
-
-      const m = run.metrics || {};
-      el("kpiRps").textContent = m.throughput_rps ? `${m.throughput_rps.toFixed(1)}/s` : (m.delivery_rate ? `${(m.delivery_rate * 100).toFixed(0)}% deliv` : "—");
-      el("kpiP95").textContent = m.p95_ms ? `${m.p95_ms.toFixed(1)}ms` : (m.reconcile_ms ? `${m.reconcile_ms.toFixed(1)}ms` : (m.max_p95_latency_ms ? `${m.max_p95_latency_ms}ms` : "—"));
-      el("kpiOut").textContent = m.tests_passed ? `${m.tests_passed}/${m.tests_passed + m.tests_failed}` : (m.succeeded ? `${m.succeeded}/${m.submitted}` : (run.status === "passed" ? "PASS" : run.status === "failed" ? "FAIL" : "..."));
-
-      if (m.per_node && Object.keys(m.per_node).length > 0) {
-        el("winShareWrap").style.display = "block";
-        const total = Object.values(m.per_node).reduce((a, b) => a + b, 0) || 1;
-        el("winShareBars").innerHTML = [1, 2, 3].map((nid) => {
-          const pct = Math.round(((m.per_node[String(nid)] || 0) / total) * 100);
-          return `<div class="bar-row"><span>Node ${nid}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><span>${pct}%</span></div>`;
-        }).join("");
-      } else {
-        el("winShareWrap").style.display = "none";
+      if (run) {
+        el("lastScenarioSub").textContent = `PC ${run.slot || 4} · ${run.scenario} · Started ${run.started_at} (${run.duration_ms || 0} ms)`;
+        el("lastStatusBadge").className = `badge ${run.status}`;
+        el("lastStatusBadge").textContent = run.status;
+        el("termOut").textContent = run.output || (run.status === "running" ? `Running ${run.scenario}...` : "(no output)");
       }
-      el("termOut").textContent = run.output || (run.status === "running" ? "Running scenario..." : "(no output)");
-    }
-
-    function renderEvents(state) {
-      el("eventList").innerHTML = [...state.events].reverse().map((e) => `
+      el("eventList").innerHTML = [...(state.events || [])].reverse().map((e) => `
         <div class="ev-item">
           <span style="color:var(--muted)">${e.ts}</span>
-          <span class="badge ${e.level}" style="text-align:center;">${e.kind}</span>
+          <span class="badge ${e.level}" style="justify-content:center;">${e.kind}</span>
           <span><strong>${e.source}</strong> · ${e.message}</span>
         </div>
       `).join("");
     }
 
-    function renderClients(state) {
+    function renderClientsPortal(state) {
       const bar = el("activeUsersBar");
       const clients = state.clients || [];
-      if (clients.length === 0) {
-        bar.innerHTML = `<span class="sub">No active users yet — register one below!</span>`;
+      if (!clients.length) {
+        bar.innerHTML = `<span class="sub">No active users yet — register one below</span>`;
         el("cliOfflineToggleBtn").disabled = true;
         return;
       }
-      if (!selectedUser || !clients.find((c) => c.user_id === selectedUser)) {
-        selectedUser = clients[0].user_id;
-      }
+      if (!selectedUser || !clients.find((c) => c.user_id === selectedUser)) selectedUser = clients[0].user_id;
       bar.innerHTML = "";
       for (const c of clients) {
         const chip = document.createElement("button");
         chip.className = `user-chip ${c.user_id === selectedUser ? "selected" : ""}`;
         chip.innerHTML = `<span>${c.user_id} (PC ${c.pc_slot} · Z${c.zone})</span><span class="badge ${c.online ? "online" : "offline"}">${c.online ? "online" : "offline"}</span>`;
-        chip.onclick = () => {
-          selectedUser = c.user_id;
-          el("cliUserId").value = c.user_id;
-          el("cliPcSlot").value = String(c.pc_slot);
-          el("cliZone").value = String(c.zone);
-          renderClients(latestState);
-        };
+        chip.onclick = () => { selectedUser = c.user_id; el("cliUserId").value = c.user_id; renderClientsPortal(latestState); };
         bar.appendChild(chip);
       }
-
       const active = clients.find((c) => c.user_id === selectedUser);
       if (!active) return;
       const btn = el("cliOfflineToggleBtn");
       btn.disabled = false;
       btn.textContent = active.online ? "Go Offline" : `Reconnect & Replay (${active.offline_queue.length})`;
       btn.className = active.online ? "warn-btn" : "ok-btn";
-
-      const qPanel = el("offlineQueuePanel");
-      if (!active.online || active.offline_queue.length > 0) {
-        qPanel.classList.remove("hidden");
-        qPanel.textContent = `OFFLINE QUEUE for ${active.user_id} (${active.online ? "ONLINE" : "DISCONNECTED"}) · queued=${active.offline_queue.length}, superseded=${active.superseded_count}\n` +
-          (active.offline_queue.length ? active.offline_queue.map((q, i) => `  [${i + 1}] ${q.kind.toUpperCase()} ${q.resource || q.incident_id} ${q.state || q.text || ""}`).join("\n") : "  (empty — try sending a P2P message or claiming a lease while offline!)");
-      } else {
-        qPanel.classList.add("hidden");
-      }
+      const qp = el("offlineQueuePanel");
+      if (!active.online || active.offline_queue.length) {
+        qp.classList.remove("hidden");
+        qp.textContent = `OFFLINE QUEUE (${active.user_id}): queued=${active.offline_queue.length}, superseded=${active.superseded_count}\n` +
+          active.offline_queue.map((q, i) => `  [${i + 1}] ${q.kind.toUpperCase()} ${q.resource || q.incident_id} ${q.state || q.text || ""}`).join("\n");
+      } else qp.classList.add("hidden");
 
       el("inboxSub").textContent = `${active.user_id} listening on ${active.endpoint} (dups suppressed: ${active.dup_suppressed})`;
       el("inboxCountBadge").textContent = `${active.inbox.length} msgs`;
       el("p2pInboxList").innerHTML = active.inbox.length
-        ? active.inbox.map((m) => `
-            <div class="peer-item" style="flex-direction:column;align-items:flex-start;">
-              <div style="width:100%;display:flex;justify-content:space-between;">
-                <strong>From ${m.from} (hop ${m.hop}/${m.ttl_hops}, Z${m.zone})</strong>
-                <span class="pc-ip">${m.ts} · ${m.src}</span>
-              </div>
-              <div style="font-family:var(--mono);font-size:11.5px;color:var(--muted);">${JSON.stringify(m.payload)}</div>
-            </div>
-          `).join("")
+        ? active.inbox.map((m) => `<div class="peer-item" style="flex-direction:column;align-items:flex-start;"><div style="width:100%;display:flex;justify-content:space-between;"><strong>From ${m.from} (hop ${m.hop}/${m.ttl_hops}, Z${m.zone})</strong><span class="pc-ip">${m.ts} · ${m.src}</span></div><div class="mono sub">${JSON.stringify(m.payload)}</div></div>`).join("")
         : `<div class="sub">No direct P2P messages received yet for ${active.user_id}.</div>`;
     }
 
@@ -839,91 +814,55 @@
       try {
         const state = await api("/api/state");
         latestState = state;
-        el("hdrPairCode").textContent = state.pair_code;
+        renderHeader(state);
+        renderCampaign(state);
+        renderServers(state);
+        renderClientPCs(state);
+        renderSweepsAndScenarios(state);
+        renderClientsPortal(state);
         el("dlgPairCode").textContent = state.pair_code;
-        el("dlgNodeCmd").textContent = `python3 gui/dashboard.py --join ${state.pair_code} --role node --slot 2`;
-        el("dlgClientCmd").textContent = `python3 gui/dashboard.py --join ${state.pair_code} --role client --slot 4`;
-        el("dlgLanUrl").textContent = `http://${state.host_ip}:${state.http_port}`;
-        el("rmNodesLabel").textContent = state.rm_nodes;
-        renderFleetStrip(state);
-        renderNodes(state);
-        renderScenarios(state);
-        renderRunPanel(state);
-        renderEvents(state);
-        renderClients(state);
+        el("dlgNodeCmd").textContent = `python3 gui/dashboard.py --join ${state.pair_code} --role node --slot 1`;
+        el("dlgClientCmd").textContent = `python3 gui/dashboard.py --join ${state.pair_code} --role client --slot 5`;
       } catch (e) { console.error(e); }
     }
 
-    async function triggerScenario(id, params) { await api("/api/run", { scenario: id, params: params || {} }); refresh(); }
-
-    el("startLocalBtn").onclick = async () => {
-      await api("/api/cluster/start", {
-        settings: {
-          policy: el("policySel").value,
-          fail_inject: el("failInjectChk").checked,
-          fail_period_s: Number(el("failPeriodIn").value),
-          fail_max_s: Number(el("failMaxIn").value),
-          work_iters: Number(el("workItersIn").value),
-        }
-      });
-      refresh();
-    };
+    // Top & Campaign Actions
+    el("startLocalBtn").onclick = async () => { await api("/api/cluster/start", { settings: { policy: el("policySel").value } }); refresh(); };
     el("stopLocalBtn").onclick = async () => { await api("/api/cluster/stop", {}); refresh(); };
-    el("runAllTestsBtn").onclick = () => triggerScenario("cargo-test");
+    el("restartNodesBtn").onclick = async () => { await api("/api/cluster/restart_all", { settings: { policy: el("policySel").value } }); refresh(); };
+    el("startAllClientsBtn").onclick = async () => { await api("/api/clients/start_all", { users: Number(el("loadUsersIn").value), reqs: Number(el("loadReqsIn").value) }); refresh(); };
+    el("stopAllClientsBtn").onclick = async () => { await api("/api/clients/stop_all", {}); refresh(); };
+    el("resetStatsBtn").onclick = async () => { await api("/api/clients/reset", {}); refresh(); };
+    el("startCampBtn").onclick = async () => { await api("/api/campaign/start", { duration_min: Number(el("campMinsIn").value || 150) }); refresh(); };
+    el("smokeCampBtn").onclick = async () => { await api("/api/campaign/start", { duration_min: 10 }); refresh(); };
+    el("stopCampBtn").onclick = async () => { await api("/api/campaign/stop", {}); refresh(); };
+    el("runAllTestsBtn").onclick = async () => { await api("/api/run", { scenario: "cargo-test", slot: 4 }); refresh(); };
 
-    // Client Portal actions
+    // Portal Actions
     el("cliRegisterBtn").onclick = async () => {
       const uid = el("cliUserId").value.trim() || "alice";
-      const res = await api("/api/client/register", {
-        user_id: uid,
-        pc_slot: Number(el("cliPcSlot").value),
-        role: el("cliRole").value,
-        zone: Number(el("cliZone").value),
-        capabilities: [el("cliCap").value],
-      });
-      if (res.ok) selectedUser = uid;
-      else alert(res.error || "Registration failed");
+      const res = await api("/api/client/register", { user_id: uid, pc_slot: Number(el("cliPcSlot").value), role: el("cliRole").value, zone: Number(el("cliZone").value), capabilities: [el("cliCap").value] });
+      if (res.ok) selectedUser = uid; else alert(res.error || "Failed");
       refresh();
     };
-
     el("cliOfflineToggleBtn").onclick = async () => {
       const active = latestState?.clients?.find((c) => c.user_id === selectedUser);
       if (!active) return;
       const res = await api("/api/client/offline", { user_id: active.user_id, online: !active.online });
-      if (res.replayed && res.replayed.length > 0) {
-        el("leaseResultBox").textContent = "RECONCILED ON RECONNECT:\n" + JSON.stringify(res.replayed, null, 2);
-      }
+      if (res.replayed?.length) el("leaseResultBox").textContent = "RECONCILED:\n" + JSON.stringify(res.replayed, null, 2);
       refresh();
     };
-
     el("incSubmitBtn").onclick = async () => {
-      el("incResultBox").textContent = "Submitting to 3-node cloud (Load-Bully election + Hungarian planner)...";
-      const res = await api("/api/client/incident", {
-        user_id: selectedUser || el("cliUserId").value.trim() || "campus-user",
-        category: el("incCat").value,
-        zone: Number(el("incZone").value),
-        severity: Number(el("incSev").value),
-      });
+      el("incResultBox").textContent = "Submitting to 3-node cloud...";
+      const res = await api("/api/client/incident", { user_id: selectedUser || el("cliUserId").value.trim(), category: el("incCat").value, zone: Number(el("incZone").value), severity: Number(el("incSev").value) });
       if (!res.ok) { el("incResultBox").textContent = `ERROR: ${res.error}`; return; }
       const p = res.plan;
-      el("incResultBox").textContent =
-        `ELECTED CLOUD NODE: Node ${p.processed_by_node}  (${res.latency_ms} ms, under_replicated=${res.under_replicated})\n` +
-        `Incident: ${p.incident_id} · Priority: ${Number(p.priority_score).toFixed(1)}\n` +
-        `Responders: ${JSON.stringify(p.assigned_responders)}\n` +
-        `Resources:  ${JSON.stringify(p.assigned_resources)}\n` +
-        `Route:      ${JSON.stringify(p.recommended_route)}`;
+      el("incResultBox").textContent = `ELECTED: Node ${p.processed_by_node} (${res.latency_ms} ms, under_replicated=${res.under_replicated})\nIncident: ${p.incident_id} · Priority: ${Number(p.priority_score).toFixed(1)}\nResponders: ${JSON.stringify(p.assigned_responders)}\nResources: ${JSON.stringify(p.assigned_resources)}\nRoute: ${JSON.stringify(p.recommended_route)}`;
       refresh();
     };
-
     async function doLease(action) {
-      const uid = selectedUser || el("cliUserId").value.trim() || "alice";
       el("leaseResultBox").textContent = `Running Paxos ${action}...`;
-      const res = await api("/api/client/lease", {
-        user_id: uid,
-        action,
-        resource: el("leaseResIn").value.trim() || "generator-1",
-        token: Number(el("leaseTokIn").value || 0),
-      });
+      const res = await api("/api/client/lease", { user_id: selectedUser || el("cliUserId").value.trim(), action, resource: el("leaseResIn").value.trim(), token: Number(el("leaseTokIn").value || 0) });
       el("leaseResultBox").textContent = res.output || res.error || JSON.stringify(res);
       refresh();
     }
@@ -931,89 +870,57 @@
     el("leaseUseBtn").onclick = () => doLease("use");
     el("leaseReleaseBtn").onclick = () => doLease("release");
     el("leaseQueryBtn").onclick = () => doLease("query");
-
     el("discQueryBtn").onclick = async () => {
       const res = await api("/api/client/discover", { filter_kind: el("discKind").value, filter_val: el("discVal").value.trim() });
       const box = el("discPeersList");
       if (!res.ok) { box.innerHTML = `<div class="sub">Error: ${res.error}</div>`; return; }
-      if (!res.peers.length) { box.innerHTML = `<div class="sub">0 online peers matched (${res.latency_ms} ms).</div>`; return; }
-      box.innerHTML = "";
+      box.innerHTML = res.peers.length ? "" : `<div class="sub">0 online peers (${res.latency_ms} ms)</div>`;
       for (const p of res.peers) {
-        const div = document.createElement("div");
-        div.className = "peer-item";
-        div.innerHTML = `
-          <div>
-            <strong>${p.user_id}</strong> <span class="tag">${p.role}</span> <span class="tag">Z${p.zone}</span>
-            <div class="pc-ip">${p.endpoint} · caps: ${(p.capabilities || []).join(", ")}</div>
-          </div>
-          <button>Select for P2P</button>
-        `;
-        div.querySelector("button").onclick = () => { el("p2pTargetEp").value = p.endpoint; };
-        box.appendChild(div);
+        const d = document.createElement("div"); d.className = "peer-item";
+        d.innerHTML = `<div><strong>${p.user_id}</strong> <span class="tag">${p.role}</span> <span class="tag">Z${p.zone}</span><div class="pc-ip">${p.endpoint} · ${(p.capabilities || []).join(", ")}</div></div><button class="xs">Select</button>`;
+        d.querySelector("button").onclick = () => { el("p2pTargetEp").value = p.endpoint; };
+        box.appendChild(d);
       }
-      refresh();
     };
-
     el("p2pSendBtn").onclick = async () => {
-      const uid = selectedUser || el("cliUserId").value.trim() || "alice";
       const ep = el("p2pTargetEp").value.trim();
-      if (!ep) { alert("Click 'Discover Peers' and select a target peer first!"); return; }
-      await api("/api/client/p2p", {
-        user_id: uid,
-        target_endpoint: ep,
-        incident_id: el("p2pIncId").value.trim() || "inc-p2p",
-        text: el("p2pText").value.trim(),
-        zone: Number(el("cliZone").value || 0),
-      });
+      if (!ep) { alert("Select a discovered peer first"); return; }
+      await api("/api/client/p2p", { user_id: selectedUser || el("cliUserId").value.trim(), target_endpoint: ep, incident_id: el("p2pIncId").value.trim(), text: el("p2pText").value.trim(), zone: Number(el("cliZone").value || 0) });
       refresh();
     };
 
-    // 6-PC Fleet / Pairing Modal
+    // Pair Modal
     const dlg = el("pairDialog");
-    function openPairDialog() {
+    el("openPairBtn").onclick = () => {
       if (latestState) {
         el("fleetEditRows").innerHTML = latestState.fleet.map((pc) => `
           <div class="fleet-edit-row" data-slot="${pc.slot}">
             <strong>${pc.label}</strong>
-            <select class="f-role">
-              <option value="node" ${pc.role === "node" ? "selected" : ""}>Cloud Node</option>
-              <option value="client" ${pc.role === "client" ? "selected" : ""}>Client PC</option>
-            </select>
-            <input type="text" class="f-host" value="${pc.host}" placeholder="IP address" />
-            <input type="number" class="f-port" value="${pc.port}" placeholder="Port" />
+            <select class="f-role"><option value="node" ${pc.role === "node" ? "selected" : ""}>Cloud Server</option><option value="client" ${pc.role === "client" ? "selected" : ""}>Client PC</option></select>
+            <input type="text" class="f-host" value="${pc.host}" />
+            <input type="number" class="f-port" value="${pc.port}" />
           </div>
         `).join("");
       }
       dlg.showModal();
-    }
-    el("openPairBtn").onclick = openPairDialog;
+    };
     el("closePairBtn").onclick = () => dlg.close();
     el("cancelFleetBtn").onclick = () => dlg.close();
     dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
-
-    el("copyCodeBtn").onclick = async () => {
-      await navigator.clipboard.writeText(el("dlgPairCode").textContent);
-      el("copyCodeBtn").textContent = "Copied!";
-      setTimeout(() => (el("copyCodeBtn").textContent = "Copy Code"), 1400);
-    };
+    el("copyCodeBtn").onclick = async () => { await navigator.clipboard.writeText(el("dlgPairCode").textContent); el("copyCodeBtn").textContent = "Copied!"; setTimeout(() => (el("copyCodeBtn").textContent = "Copy Code"), 1200); };
     el("copyNodeCmdBtn").onclick = async () => { await navigator.clipboard.writeText(el("dlgNodeCmd").textContent); };
     el("copyClientCmdBtn").onclick = async () => { await navigator.clipboard.writeText(el("dlgClientCmd").textContent); };
-
     el("saveFleetBtn").onclick = async () => {
-      const rows = [...document.querySelectorAll(".fleet-edit-row")];
-      let nextNid = 1;
-      const fleet = rows.map((r) => {
-        const slot = Number(r.dataset.slot);
-        const role = r.querySelector(".f-role").value;
-        const host = r.querySelector(".f-host").value.trim();
+      let nid = 1;
+      const fleet = [...document.querySelectorAll(".fleet-edit-row")].map((r) => {
+        const slot = Number(r.dataset.slot), role = r.querySelector(".f-role").value, host = r.querySelector(".f-host").value.trim();
         let port = Number(r.querySelector(".f-port").value || 0);
-        const node_id = role === "node" ? nextNid++ : null;
+        const node_id = role === "node" ? nid++ : null;
         if (role === "node" && port === 0) port = 7000 + node_id;
         return { slot, label: `PC ${slot}`, role, node_id, host, port };
       });
       await api("/api/fleet", { fleet });
-      dlg.close();
-      refresh();
+      dlg.close(); refresh();
     };
 
     refresh();
