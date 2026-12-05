@@ -52,10 +52,10 @@ def now_ms() -> int:
     return int(time.time() * 1000)
 
 
-def detect_lan_ip() -> str:
+def detect_lan_ip(target_ip: str = "8.8.8.8", target_port: int = 80) -> str:
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.connect(("8.8.8.8", 80))
+        s.connect((target_ip, target_port))
         ip = s.getsockname()[0]
         s.close()
         return ip
@@ -1507,11 +1507,14 @@ def make_handler(manager: ClusterManager):
                 manager.update_fleet(body.get("fleet", []))
                 self._send_json(200, {"ok": True, "rm_nodes": manager.rm_nodes_str()})
             elif path == "/api/pair":
+                reported = str(body.get("host") or "").strip()
+                client_ip = self.client_address[0]
+                use_host = client_ip if (not reported or reported.startswith("127.")) else reported
                 ok, res = manager.register_remote_pc(
                     pin=str(body.get("pin", "")), slot=int(body.get("slot") or body.get("node_id") or 2),
-                    role=str(body.get("role", "node")), host=str(body.get("host") or self.client_address[0]), port=int(body.get("port", 0)),
+                    role=str(body.get("role", "node")), host=use_host, port=int(body.get("port", 0)),
                 )
-                self._send_json(200 if ok else 400, {"ok": ok, "rm_nodes": res if ok else "", "error": "" if ok else res})
+                self._send_json(200 if ok else 400, {"ok": ok, "rm_nodes": res if ok else "", "your_ip": use_host, "error": "" if ok else res})
             elif path == "/api/agent/heartbeat":
                 self._send_json(200, manager.handle_agent_heartbeat(body))
             elif path == "/api/run":
@@ -1556,7 +1559,7 @@ def post_json(url: str, payload: dict, timeout: float = 5.0) -> dict:
 def run_join_agent(code: str, role: str, slot: int, udp_port: int | None) -> None:
     """Supervised Remote Agent on PC 1..3 (Cloud Server) or PC 5..6 (Client Generator)."""
     host_ip, http_port, pin = decode_pair_code(code)
-    my_ip = detect_lan_ip()
+    my_ip = detect_lan_ip(host_ip, http_port)
     my_port = udp_port or ((7000 + slot) if role == "node" else 0)
     base_url = f"http://{host_ip}:{http_port}"
 
@@ -1564,6 +1567,8 @@ def run_join_agent(code: str, role: str, slot: int, udp_port: int | None) -> Non
     data = post_json(f"{base_url}/api/pair", {"pin": pin, "slot": slot, "role": role, "host": my_ip, "port": my_port}, timeout=8)
     if not data.get("ok"):
         raise SystemExit(f"Pairing rejected: {data.get('error')}")
+    if data.get("your_ip") and not str(data["your_ip"]).startswith("127."):
+        my_ip = str(data["your_ip"])
     rm_nodes = data["rm_nodes"]
     ok, bin_path = ensure_built()
     if not ok:
